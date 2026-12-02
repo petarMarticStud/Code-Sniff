@@ -76,7 +76,12 @@
     "testFile": "Test",
     "productionFiles": "production",
     "testFiles": "test",
-    "noPomFound": "no pom.xml (Maven tests not possible)"
+    "noPomFound": "no pom.xml (Maven tests not possible)",
+    "runBaseline": "Check baseline",
+    "runningBaseline": "Running reference tests in Docker…",
+    "baselineEligible": "Eligible for experiment",
+    "baselineNotEligible": "Not eligible",
+    "baselineFailed": "Baseline check failed"
   },
   "de": {
     "ready": "Bereit",
@@ -155,6 +160,11 @@
     "testFile": "Test",
     "productionFiles": "Produktion",
     "testFiles": "Test",
-    "noPomFound": "keine pom.xml (Maven-Tests nicht möglich)"
+    "noPomFound": "keine pom.xml (Maven-Tests nicht möglich)",
+    "runBaseline": "Baseline prüfen",
+    "runningBaseline": "Referenztests laufen in Docker…",
+    "baselineEligible": "Für das Experiment geeignet",
+    "baselineNotEligible": "Nicht geeignet",
+    "baselineFailed": "Baseline-Prüfung fehlgeschlagen"
   }
 }

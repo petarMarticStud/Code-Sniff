@@ -69,6 +69,58 @@ function TreeChildren({ node, depth, folders, onSelectFile }) {
 	);
 }
 
+// PM M3: Baseline – Originalprojekt mit Referenztests in Docker prüfen
+function BaselinePanel({ projectId }) {
+	const { t } = useTranslation();
+	const [baseline, setBaseline] = useState(null);
+	const [running, setRunning] = useState(false);
+	const [error, setError] = useState(null);
+
+	const runBaseline = async () => {
+		setRunning(true);
+		setError(null);
+		try {
+			const res = await fetch(`http://localhost:3000/api/projects/${projectId}/baseline`, { method: 'POST' });
+			const json = await res.json();
+			if (!res.ok) throw new Error(json.error);
+			setBaseline(json.data);
+		} catch (err) {
+			setError(err.message);
+		} finally {
+			setRunning(false);
+		}
+	};
+
+	return (
+		<div className="mt-4">
+			<button
+				onClick={runBaseline}
+				disabled={running}
+				className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-sm font-semibold"
+			>
+				{running ? t('runningBaseline') : t('runBaseline')}
+			</button>
+			{error && <p className="text-red-400 text-sm mt-2">{t('baselineFailed')}: {error}</p>}
+			{baseline && !running && (
+				<div className="mt-3 text-sm">
+					<p className={baseline.eligible ? 'text-green-400' : 'text-red-400'}>
+						{baseline.eligible ? '✔ ' + t('baselineEligible') : '✖ ' + t('baselineNotEligible')}
+						<span className="text-gray-400"> · {baseline.outcome} · {baseline.summary.passed}/{baseline.summary.total} · {(baseline.durationMs / 1000).toFixed(1)} s</span>
+					</p>
+					<ul className="mt-2 font-mono text-xs">
+						{baseline.tests.map(test => (
+							<li key={test.className + test.name} className={test.status === 'PASSED' ? 'text-gray-400' : 'text-red-400'}>
+								{test.status === 'PASSED' ? '✔' : '✖'} {test.className}.{test.name}
+								{test.message && <span className="text-gray-500"> – {test.message}</span>}
+							</li>
+						))}
+					</ul>
+				</div>
+			)}
+		</div>
+	);
+}
+
 export function ProjectTree({ project, onSelectFile, onClose }) {
 	const { t } = useTranslation();
 	const tree = useMemo(() => buildTree(project.files), [project]);
@@ -94,6 +146,7 @@ export function ProjectTree({ project, onSelectFile, onClose }) {
 			<div className="max-h-[50vh] overflow-auto bg-black/40 rounded-2xl border border-gray-800 p-3">
 				<TreeChildren node={tree} depth={0} folders={rootFolders} onSelectFile={onSelectFile} />
 			</div>
+			{project.mavenRoot !== null && <BaselinePanel key={project.projectId} projectId={project.projectId} />}
 		</div>
 	);
 }

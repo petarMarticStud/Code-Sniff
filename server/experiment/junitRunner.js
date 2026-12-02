@@ -176,6 +176,7 @@ async function parseSurefireReports(evalDir) {
 const ENVIRONMENT_PATTERNS = [
     /Cannot connect to the Docker daemon/i,
     /error during connect/i,
+    /failed to connect to the docker API/i,          // Docker Desktop läuft nicht
     /docker: .*not found/i,
     /Unable to find image/i,
     /has not been downloaded from it before/i,       // Abhängigkeit fehlt im Offline-Repository
