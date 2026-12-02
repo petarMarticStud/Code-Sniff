@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ExperimentCases } from './ExperimentCases';
 
 // SHRD M1: Baut aus den relativen Dateipfaden eine Ordnerstruktur.
 function buildTree(files) {
@@ -147,6 +148,7 @@ export function ProjectTree({ project, onSelectFile, onClose }) {
 				<TreeChildren node={tree} depth={0} folders={rootFolders} onSelectFile={onSelectFile} />
 			</div>
 			{project.mavenRoot !== null && <BaselinePanel key={project.projectId} projectId={project.projectId} />}
+			<ExperimentCases key={`cases-${project.projectId}`} project={project} />
 		</div>
 	);
 }

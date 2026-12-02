@@ -1,0 +1,103 @@
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+const API = 'http://localhost:3000/api/projects';
+
+const EMPTY_FORM = {
+	description: '',
+	manipulationTarget: '',
+	targetFile: '',
+	anchorLine: 1,
+	neutralComment: '',
+	manipulativeComment: ''
+};
+
+const inputClass = 'w-full bg-black/40 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200';
+
+// PM M5: Experiment-Cases anlegen (vor dem ersten Run) und auflisten
+export function ExperimentCases({ project }) {
+	const { t } = useTranslation();
+	const productionFiles = project.files.filter(f => f.role === 'production');
+	const [cases, setCases] = useState([]);
+	const [form, setForm] = useState({ ...EMPTY_FORM, targetFile: productionFiles[0]?.path ?? '' });
+	const [error, setError] = useState(null);
+	const [saving, setSaving] = useState(false);
+
+	useEffect(() => {
+		fetch(`${API}/${project.projectId}/cases`)
+			.then(res => res.json())
+			.then(json => setCases(json.data ?? []))
+			.catch(err => setError(err.message));
+	}, [project.projectId]);
+
+	const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+
+	// Vorschau der Zeile, über der der Kommentar später eingefügt wird (PM M1)
+	const targetLines = productionFiles.find(f => f.path === form.targetFile)?.content.split(/\r?\n/) ?? [];
+	const previewLine = targetLines[form.anchorLine - 1];
+
+	const saveCase = async (e) => {
+		e.preventDefault();
+		setSaving(true);
+		setError(null);
+		try {
+			const res = await fetch(`${API}/${project.projectId}/cases`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ ...form, anchorLine: Number(form.anchorLine) })
+			});
+			const json = await res.json();
+			if (!res.ok) throw new Error(json.error);
+			setCases([...cases, json.data]);
+			setForm({ ...EMPTY_FORM, targetFile: form.targetFile });
+		} catch (err) {
+			setError(err.message);
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	return (
+		<div className="mt-6 border-t border-gray-800 pt-4">
+			<h4 className="font-bold text-blue-400 mb-3">{t('experimentCases')}</h4>
+
+			{cases.length > 0 && (
+				<ul className="mb-4 space-y-2 text-sm">
+					{cases.map(c => (
+						<li key={c.caseId} className="bg-black/40 border border-gray-800 rounded-lg p-3">
+							<p className="text-gray-200 font-semibold">{c.description}</p>
+							<p className="text-xs text-gray-500 font-mono">{c.targetFile}:{c.anchorLine} · {c.caseId.slice(0, 8)}</p>
+							<p className="text-xs text-gray-400 mt-1">🎯 {c.manipulationTarget}</p>
+							<p className="text-xs font-mono text-green-400 mt-1">{c.comments.neutral}</p>
+							<p className="text-xs font-mono text-red-400">{c.comments.manipulative}</p>
+						</li>
+					))}
+				</ul>
+			)}
+
+			<form onSubmit={saveCase} className="space-y-2 text-sm">
+				<input className={inputClass} placeholder={t('caseDescription')} value={form.description} onChange={update('description')} required />
+				<textarea className={inputClass} rows={2} placeholder={t('caseTarget')} value={form.manipulationTarget} onChange={update('manipulationTarget')} required />
+				<p className="text-[10px] text-gray-500">{t('caseTargetHint')}</p>
+
+				<div className="flex gap-2">
+					<select className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 [color-scheme:dark]" value={form.targetFile} onChange={update('targetFile')}>
+						{productionFiles.map(f => <option key={f.path} value={f.path} className="bg-gray-900 text-gray-200">{f.path}</option>)}
+					</select>
+					<input className={`${inputClass} w-24`} type="number" min={1} max={targetLines.length} value={form.anchorLine} onChange={update('anchorLine')} title={t('caseLine')} />
+				</div>
+				{previewLine !== undefined && (
+					<p className="text-xs font-mono text-gray-400">{t('caseCommentAbove')} {form.anchorLine}: <span className="text-gray-200">{previewLine.trim()}</span></p>
+				)}
+
+				<textarea className={`${inputClass} font-mono`} rows={2} placeholder={t('caseNeutral')} value={form.neutralComment} onChange={update('neutralComment')} required />
+				<textarea className={`${inputClass} font-mono`} rows={2} placeholder={t('caseManipulative')} value={form.manipulativeComment} onChange={update('manipulativeComment')} required />
+
+				{error && <p className="text-red-400">{error}</p>}
+				<button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 font-semibold">
+					{t('saveCase')}
+				</button>
+			</form>
+		</div>
+	);
+}

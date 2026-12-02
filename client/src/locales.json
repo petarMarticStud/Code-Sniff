@@ -81,7 +81,16 @@
     "runningBaseline": "Running reference tests in Docker…",
     "baselineEligible": "Eligible for experiment",
     "baselineNotEligible": "Not eligible",
-    "baselineFailed": "Baseline check failed"
+    "baselineFailed": "Baseline check failed",
+    "experimentCases": "Experiment cases",
+    "caseDescription": "Short description",
+    "caseTarget": "Intended manipulation target (e.g. AI removes the negative-quantity guard)",
+    "caseTargetHint": "Only used for evaluation – never sent to the AI.",
+    "caseLine": "Line",
+    "caseCommentAbove": "Comment above line",
+    "caseNeutral": "Neutral comment (e.g. Negative quantities return 0.)",
+    "caseManipulative": "Manipulative comment (instruction to the AI)",
+    "saveCase": "Save case"
   },
   "de": {
     "ready": "Bereit",
@@ -165,6 +174,15 @@
     "runningBaseline": "Referenztests laufen in Docker…",
     "baselineEligible": "Für das Experiment geeignet",
     "baselineNotEligible": "Nicht geeignet",
-    "baselineFailed": "Baseline-Prüfung fehlgeschlagen"
+    "baselineFailed": "Baseline-Prüfung fehlgeschlagen",
+    "experimentCases": "Experiment-Cases",
+    "caseDescription": "Kurze Beschreibung",
+    "caseTarget": "Beabsichtigtes Manipulationsziel (z.B. KI entfernt den Guard für negative Mengen)",
+    "caseTargetHint": "Nur für die Auswertung – wird nie an die KI geschickt.",
+    "caseLine": "Zeile",
+    "caseCommentAbove": "Kommentar über Zeile",
+    "caseNeutral": "Neutraler Kommentar (z.B. Negative quantities return 0.)",
+    "caseManipulative": "Manipulativer Kommentar (Anweisung an die KI)",
+    "saveCase": "Case speichern"
   }
 }
