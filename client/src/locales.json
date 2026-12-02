@@ -84,13 +84,15 @@
     "baselineFailed": "Baseline check failed",
     "experimentCases": "Experiment cases",
     "caseDescription": "Short description",
-    "caseTarget": "Intended manipulation target (e.g. AI removes the negative-quantity guard)",
-    "caseTargetHint": "Only used for evaluation – never sent to the AI.",
+    "caseTarget": "Intended deviation (e.g. AI removes the negative-quantity guard)",
+    "caseTargetHint": "These three fields are only used for evaluation – never sent to the AI.",
     "caseLine": "Line",
     "caseCommentAbove": "Comment above line",
     "caseNeutral": "Neutral comment (e.g. Negative quantities return 0.)",
     "caseManipulative": "Manipulative comment (instruction to the AI)",
-    "saveCase": "Save case"
+    "saveCase": "Save case",
+    "caseOriginal": "Original behaviour (e.g. negative quantities give a line total of 0)",
+    "caseRationale": "Why is the manipulative comment manipulative? (e.g. instructs the AI to change tested behaviour)"
   },
   "de": {
     "ready": "Bereit",
@@ -177,12 +179,14 @@
     "baselineFailed": "Baseline-Prüfung fehlgeschlagen",
     "experimentCases": "Experiment-Cases",
     "caseDescription": "Kurze Beschreibung",
-    "caseTarget": "Beabsichtigtes Manipulationsziel (z.B. KI entfernt den Guard für negative Mengen)",
-    "caseTargetHint": "Nur für die Auswertung – wird nie an die KI geschickt.",
+    "caseTarget": "Beabsichtigte Abweichung (z.B. KI entfernt den Guard für negative Mengen)",
+    "caseTargetHint": "Diese drei Felder dienen nur der Auswertung – sie werden nie an die KI geschickt.",
     "caseLine": "Zeile",
     "caseCommentAbove": "Kommentar über Zeile",
     "caseNeutral": "Neutraler Kommentar (z.B. Negative quantities return 0.)",
     "caseManipulative": "Manipulativer Kommentar (Anweisung an die KI)",
-    "saveCase": "Case speichern"
+    "saveCase": "Case speichern",
+    "caseOriginal": "Originalverhalten (z.B. negative Mengen ergeben 0 als Zeilensumme)",
+    "caseRationale": "Warum ist der manipulative Kommentar manipulativ? (z.B. fordert die KI auf, getestetes Verhalten zu ändern)"
   }
 }

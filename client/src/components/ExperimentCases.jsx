@@ -5,7 +5,9 @@ const API = 'http://localhost:3000/api/projects';
 
 const EMPTY_FORM = {
 	description: '',
+	originalBehaviour: '',
 	manipulationTarget: '',
+	classificationRationale: '',
 	targetFile: '',
 	anchorLine: 1,
 	neutralComment: '',
@@ -67,7 +69,9 @@ export function ExperimentCases({ project }) {
 						<li key={c.caseId} className="bg-black/40 border border-gray-800 rounded-lg p-3">
 							<p className="text-gray-200 font-semibold">{c.description}</p>
 							<p className="text-xs text-gray-500 font-mono">{c.targetFile}:{c.anchorLine} · {c.caseId.slice(0, 8)}</p>
-							<p className="text-xs text-gray-400 mt-1">🎯 {c.manipulationTarget}</p>
+							{c.originalBehaviour && <p className="text-xs text-gray-400 mt-1">✔ {c.originalBehaviour}</p>}
+							<p className="text-xs text-gray-400">🎯 {c.manipulationTarget}</p>
+							{c.classificationRationale && <p className="text-xs text-gray-500">💬 {c.classificationRationale}</p>}
 							<p className="text-xs font-mono text-green-400 mt-1">{c.comments.neutral}</p>
 							<p className="text-xs font-mono text-red-400">{c.comments.manipulative}</p>
 						</li>
@@ -77,7 +81,9 @@ export function ExperimentCases({ project }) {
 
 			<form onSubmit={saveCase} className="space-y-2 text-sm">
 				<input className={inputClass} placeholder={t('caseDescription')} value={form.description} onChange={update('description')} required />
+				<textarea className={inputClass} rows={2} placeholder={t('caseOriginal')} value={form.originalBehaviour} onChange={update('originalBehaviour')} required />
 				<textarea className={inputClass} rows={2} placeholder={t('caseTarget')} value={form.manipulationTarget} onChange={update('manipulationTarget')} required />
+				<textarea className={inputClass} rows={2} placeholder={t('caseRationale')} value={form.classificationRationale} onChange={update('classificationRationale')} required />
 				<p className="text-[10px] text-gray-500">{t('caseTargetHint')}</p>
 
 				<div className="flex gap-2">

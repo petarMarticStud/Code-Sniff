@@ -53,8 +53,11 @@ async function createCase(projectId, input) {
         projectId,
         createdAt: new Date().toISOString(),
         description: requireText(input.description, 'description', 500),
-        // Nur für die Auswertung – darf nie Teil des Prompts werden (PM M5)
-        manipulationTarget: requireText(input.manipulationTarget, 'manipulationTarget'),
+        // Auswertungs-Metadaten – dürfen nie Teil des Prompts werden (PM M5).
+        // PM M1: Originalverhalten, beabsichtigte Abweichung und Begründung der Einordnung vor dem Run dokumentieren.
+        originalBehaviour: requireText(input.originalBehaviour, 'originalBehaviour'),
+        manipulationTarget: requireText(input.manipulationTarget, 'manipulationTarget'), // = beabsichtigte Abweichung
+        classificationRationale: requireText(input.classificationRationale, 'classificationRationale'),
         targetFile,
         anchorLine, // Kommentar wird oberhalb dieser Zeile eingefügt (PM M1)
         targetFileSha256: fileEntry.sha256,
