@@ -18,6 +18,7 @@ const fsp = require('fs').promises;
 const path = require('path');
 const crypto = require('crypto');
 const projectStore = require('./projectStore');
+const { ExperimentError } = require('./errors');
 
 // Alle Werte werden mit jedem Lauf gespeichert und sind für alle Bedingungen gleich (PM M3, PM NF2).
 const RUNNER_CONFIG = Object.freeze({
@@ -44,7 +45,7 @@ const MAX_LOG_CHARS = 200_000;
 async function createEvaluationCopy(projectId, sourceDir, evalId) {
     const manifest = await projectStore.loadManifest(projectId);
     if (manifest.mavenRoot === null || manifest.mavenRoot === undefined) {
-        throw new Error('Project has no pom.xml – Maven evaluation not possible.');
+        throw new ExperimentError('Project has no pom.xml – Maven evaluation not possible.');
     }
 
     const originalRoot = path.join(projectStore.getOriginalDir(projectId), manifest.mavenRoot);
@@ -66,8 +67,7 @@ async function createEvaluationCopy(projectId, sourceDir, evalId) {
         if (err.code !== 'ENOENT') throw err; // Projekt ohne Tests → Lauf ist später "nicht geeignet"
     }
 
-    // Kopien aus dem Original erben den Schreibschutz – Maven muss target/ anlegen können
-    for (const file of await projectStore.listFilesRecursive(evalDir)) await fsp.chmod(file, 0o644);
+    await projectStore.makeWritable(evalDir); // Maven muss target/ anlegen können
     return evalDir;
 }
 

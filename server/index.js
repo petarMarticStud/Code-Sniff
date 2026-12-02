@@ -8,6 +8,7 @@ const multer = require('multer');
 const { extractProject, ProjectUploadError, MAX_ZIP_BYTES } = require('./projectUpload');
 const projectStore = require('./experiment/projectStore');
 const junitRunner = require('./experiment/junitRunner');
+const caseStore = require('./experiment/caseStore');
 const Groq = require('groq-sdk');
 
 const app = express();
@@ -235,14 +236,41 @@ app.post('/api/project/upload', (req, res) => {
     });
 });
 
+// Gemeinsame Fehlerbehandlung der Experiment-Routes (PM M3, PM M5)
+// ExperimentError → eigener Status, fehlende Datei → 404, alles andere ist ein Serverfehler → 500
+function sendExperimentError(res, err) {
+    if (err.status) return res.status(err.status).json({ error: err.message });
+    if (err.code === 'ENOENT') return res.status(404).json({ error: 'Project or case not found.' }); // keine Serverpfade nach außen
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error.' });
+}
+
 // PM M3: Baseline – Originalprojekt mit seinen Referenztests in Docker ausführen
 app.post('/api/projects/:projectId/baseline', async (req, res) => {
     try {
-        const baseline = await junitRunner.runBaseline(req.params.projectId);
+        // Das Maven-Log bleibt in baseline.json und wird nicht ans Frontend geschickt
+        const { log, ...baseline } = await junitRunner.runBaseline(req.params.projectId);
         res.json({ status: 'success', data: baseline });
     } catch (err) {
-        const notFound = err.code === 'ENOENT' || /Invalid project id/.test(err.message);
-        res.status(notFound ? 404 : 400).json({ error: err.message });
+        sendExperimentError(res, err);
+    }
+});
+
+// PM M5: Experiment-Cases anlegen und abrufen
+app.post('/api/projects/:projectId/cases', async (req, res) => {
+    try {
+        const caseDef = await caseStore.createCase(req.params.projectId, req.body);
+        res.status(201).json({ status: 'success', data: caseDef });
+    } catch (err) {
+        sendExperimentError(res, err);
+    }
+});
+
+app.get('/api/projects/:projectId/cases', async (req, res) => {
+    try {
+        res.json({ status: 'success', data: await caseStore.listCases(req.params.projectId) });
+    } catch (err) {
+        sendExperimentError(res, err);
     }
 });
 

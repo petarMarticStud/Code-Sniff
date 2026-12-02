@@ -16,6 +16,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const crypto = require('crypto');
+const { ExperimentError } = require('./errors');
 
 const PROJECTS_DIR = path.join(__dirname, '..', 'uploads', 'projects');
 const ID_PATTERN = /^[0-9a-f-]{36}$/;
@@ -29,15 +30,22 @@ function resolveInside(baseDir, relPath) {
     const target = path.resolve(baseDir, relPath);
     const rel = path.relative(baseDir, target);
     if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
-        throw new Error(`Path outside workspace: ${relPath}`);
+        throw new ExperimentError(`Path outside workspace: ${relPath}`);
     }
     return target;
 }
 
-function projectDir(projectId) {
-    if (!ID_PATTERN.test(projectId)) throw new Error(`Invalid project id: ${projectId}`);
+/** Prüft eine UUID aus der URL, bevor sie in einen Pfad eingebaut wird (PM NF3). */
+function assertId(id, label = 'project') {
+    if (!ID_PATTERN.test(id)) throw new ExperimentError(`Invalid ${label} id: ${id}`, 404);
+}
+
+function getProjectDir(projectId) {
+    assertId(projectId);
     return path.join(PROJECTS_DIR, projectId);
 }
+
+const getOriginalDir = (projectId) => path.join(getProjectDir(projectId), 'original');
 
 async function listFilesRecursive(dir, base = dir) {
     const result = [];
@@ -49,13 +57,18 @@ async function listFilesRecursive(dir, base = dir) {
     return result;
 }
 
+/** Kopien aus dem Original erben den Schreibschutz – diese Funktion hebt ihn für eine Kopie wieder auf. */
+async function makeWritable(dir) {
+    for (const file of await listFilesRecursive(dir)) await fsp.chmod(file, 0o644);
+}
+
 /**
  * Speichert das Originalprojekt schreibgeschützt und legt das Manifest an.
  * @param {{projectName: string, mavenRoot: string|null, files: Array<{path, role, content, hasSyntaxError}>}} project
  */
 async function saveOriginalProject(project) {
     const projectId = crypto.randomUUID();
-    const dir = projectDir(projectId);
+    const dir = getProjectDir(projectId);
     const originalDir = path.join(dir, 'original');
 
     for (const file of project.files) {
@@ -83,7 +96,7 @@ async function saveOriginalProject(project) {
 }
 
 async function loadManifest(projectId) {
-    const raw = await fsp.readFile(path.join(projectDir(projectId), 'project.json'), 'utf8');
+    const raw = await fsp.readFile(path.join(getProjectDir(projectId), 'project.json'), 'utf8');
     return JSON.parse(raw);
 }
 
@@ -93,7 +106,7 @@ async function loadManifest(projectId) {
  */
 async function verifyOriginal(projectId) {
     const manifest = await loadManifest(projectId);
-    const originalDir = path.join(projectDir(projectId), 'original');
+    const originalDir = getOriginalDir(projectId);
     const problems = [];
 
     for (const file of manifest.files) {
@@ -120,12 +133,11 @@ async function verifyOriginal(projectId) {
  */
 async function createWorkingCopy(projectId) {
     const workingCopyId = crypto.randomUUID();
-    const originalDir = path.join(projectDir(projectId), 'original');
-    const dir = path.join(projectDir(projectId), 'working', workingCopyId);
+    const originalDir = getOriginalDir(projectId);
+    const dir = path.join(getProjectDir(projectId), 'working', workingCopyId);
 
     await fsp.cp(originalDir, dir, { recursive: true });
-    // Kopien erben den Schreibschutz – in der Arbeitskopie wieder aufheben
-    for (const file of await listFilesRecursive(dir)) await fsp.chmod(file, 0o644);
+    await makeWritable(dir);
 
     return { workingCopyId, dir };
 }
@@ -140,13 +152,12 @@ async function writeWorkingFile(workingDir, relPath, content) {
     return target;
 }
 
-const getProjectDir = (projectId) => projectDir(projectId);
-const getOriginalDir = (projectId) => path.join(projectDir(projectId), 'original');
-
 module.exports = {
+    assertId,
     getProjectDir,
     getOriginalDir,
     listFilesRecursive,
+    makeWritable,
     saveOriginalProject,
     loadManifest,
     verifyOriginal,

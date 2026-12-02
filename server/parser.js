@@ -137,7 +137,6 @@ function checkSyntax(sourceCode) {
 }
 
 module.exports = {
-    parseJava,
     checkSyntax,
     analyzeCode: async (sourceCode, send) => {
 
