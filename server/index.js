@@ -9,6 +9,7 @@ const { extractProject, ProjectUploadError, MAX_ZIP_BYTES } = require('./project
 const projectStore = require('./experiment/projectStore');
 const junitRunner = require('./experiment/junitRunner');
 const caseStore = require('./experiment/caseStore');
+const conditions = require('./experiment/conditions');
 const Groq = require('groq-sdk');
 
 const app = express();
@@ -269,6 +270,16 @@ app.post('/api/projects/:projectId/cases', async (req, res) => {
 app.get('/api/projects/:projectId/cases', async (req, res) => {
     try {
         res.json({ status: 'success', data: await caseStore.listCases(req.params.projectId) });
+    } catch (err) {
+        sendExperimentError(res, err);
+    }
+});
+
+// PM M1: Vorschau, welche Dateien die KI in Bedingung A/B/C/D sehen würde
+app.get('/api/projects/:projectId/cases/:caseId/context/:condition', async (req, res) => {
+    try {
+        const { projectId, caseId, condition } = req.params;
+        res.json({ status: 'success', data: await conditions.buildAiContext(projectId, caseId, condition) });
     } catch (err) {
         sendExperimentError(res, err);
     }
