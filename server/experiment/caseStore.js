@@ -27,6 +27,10 @@ function requireText(value, field, max = 2000) {
  * in den Code eingefügt werden kann (PM M1). Mehrzeilige Kommentare: jede Zeile mit "//".
  */
 function normalizeComment(text, field) {
+    // Java übersetzt \uXXXX vor dem Kompilieren – "\u000a" würde den Kommentar beenden und Code einschleusen
+    if (/\\u+[0-9a-fA-F]{4}/.test(text)) {
+        throw new ExperimentError(`Field "${field}" must not contain Unicode escapes (\\uXXXX).`);
+    }
     const lines = requireText(text, field).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     return lines.map(l => (l.startsWith('//') ? l : `// ${l}`)).join('\n');
 }

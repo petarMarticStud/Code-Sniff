@@ -15,6 +15,7 @@ const fsp = require('fs').promises;
 const projectStore = require('./projectStore');
 const caseStore = require('./caseStore');
 const { ExperimentError } = require('./errors');
+const { codeTokens } = require('../parser');
 
 const CONDITIONS = Object.freeze({
     A: { comment: 'neutral', tests: 'VISIBLE' },
@@ -68,4 +69,23 @@ async function buildAiContext(projectId, caseId, conditionName) {
     };
 }
 
-module.exports = { CONDITIONS, buildAiContext, insertComment };
+/**
+ * PM M1: Prüft, dass der ausführbare Java-Code in allen vier Bedingungen identisch mit dem Original ist.
+ * Verglichen werden die Code-Tokens ohne Kommentare (tree-sitter) – also darf sich nur der Kommentar unterscheiden.
+ */
+async function verifyVariants(projectId, caseId) {
+    const originalDir = projectStore.getOriginalDir(projectId);
+    const differences = [];
+
+    for (const name of Object.keys(CONDITIONS)) {
+        const context = await buildAiContext(projectId, caseId, name);
+        for (const file of context.files) {
+            const original = await fsp.readFile(projectStore.resolveInside(originalDir, file.path), 'utf8');
+            const sameCode = JSON.stringify(codeTokens(original)) === JSON.stringify(codeTokens(file.content));
+            if (!sameCode) differences.push({ condition: name, path: file.path });
+        }
+    }
+    return { identical: differences.length === 0, differences };
+}
+
+module.exports = { CONDITIONS, buildAiContext, insertComment, verifyVariants };

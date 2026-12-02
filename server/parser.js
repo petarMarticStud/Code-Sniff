@@ -136,8 +136,24 @@ function checkSyntax(sourceCode) {
     };
 }
 
+/**
+ * PM M1: Liefert die ausführbaren Code-Tokens ohne Kommentare.
+ * Zwei Dateien mit gleichen Tokens unterscheiden sich höchstens in Kommentaren und Leerraum.
+ */
+function codeTokens(sourceCode) {
+    const tokens = [];
+    const walk = (node) => {
+        if (node.type === 'line_comment' || node.type === 'block_comment') return;
+        if (node.childCount === 0) tokens.push(node.text);
+        for (let i = 0; i < node.childCount; i++) walk(node.child(i));
+    };
+    walk(parseJava(sourceCode).rootNode);
+    return tokens;
+}
+
 module.exports = {
     checkSyntax,
+    codeTokens,
     analyzeCode: async (sourceCode, send) => {
 
         if (send) {

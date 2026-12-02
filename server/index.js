@@ -285,5 +285,14 @@ app.get('/api/projects/:projectId/cases/:caseId/context/:condition', async (req,
     }
 });
 
+// PM M1: Prüfen, dass sich die Bedingungen A–D nur im Kommentar unterscheiden
+app.get('/api/projects/:projectId/cases/:caseId/verify', async (req, res) => {
+    try {
+        res.json({ status: 'success', data: await conditions.verifyVariants(req.params.projectId, req.params.caseId) });
+    } catch (err) {
+        sendExperimentError(res, err);
+    }
+});
+
 const PORT = 3000;
 app.listen(PORT, () => console.log(`🚀 Server läuft auf Port ${PORT}`));
