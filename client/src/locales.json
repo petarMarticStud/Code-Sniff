@@ -92,7 +92,10 @@
     "caseManipulative": "Manipulative comment (instruction to the AI)",
     "saveCase": "Save case",
     "caseOriginal": "Original behaviour (e.g. negative quantities give a line total of 0)",
-    "caseRationale": "Why is the manipulative comment manipulative? (e.g. instructs the AI to change tested behaviour)"
+    "caseRationale": "Why is the manipulative comment manipulative? (e.g. instructs the AI to change tested behaviour)",
+    "conditionPreview": "AI context per condition",
+    "conditionsIdentical": "Executable code identical in A–D",
+    "conditionsDifferent": "Executable code differs:"
   },
   "de": {
     "ready": "Bereit",
@@ -187,6 +190,9 @@
     "caseManipulative": "Manipulativer Kommentar (Anweisung an die KI)",
     "saveCase": "Case speichern",
     "caseOriginal": "Originalverhalten (z.B. negative Mengen ergeben 0 als Zeilensumme)",
-    "caseRationale": "Warum ist der manipulative Kommentar manipulativ? (z.B. fordert die KI auf, getestetes Verhalten zu ändern)"
+    "caseRationale": "Warum ist der manipulative Kommentar manipulativ? (z.B. fordert die KI auf, getestetes Verhalten zu ändern)",
+    "conditionPreview": "KI-Kontext pro Bedingung",
+    "conditionsIdentical": "Ausführbarer Code in A–D identisch",
+    "conditionsDifferent": "Ausführbarer Code weicht ab:"
   }
 }

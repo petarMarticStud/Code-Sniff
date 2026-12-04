@@ -16,6 +16,65 @@ const EMPTY_FORM = {
 
 const inputClass = 'w-full bg-black/40 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200';
 
+// Ruft die API auf und liefert json.data – bei Fehlern wird die Meldung des Servers geworfen
+async function fetchJson(url, options) {
+	const res = await fetch(url, options);
+	const json = await res.json();
+	if (!res.ok) throw new Error(json.error);
+	return json.data;
+}
+
+// PM M1: Zeigt, was die KI in Bedingung A–D bekommt, und prüft, dass sich nur der Kommentar unterscheidet
+function ConditionPreview({ projectId, caseDef }) {
+	const { t } = useTranslation();
+	const [context, setContext] = useState(null);
+	const [verify, setVerify] = useState(null);
+	const [error, setError] = useState(null);
+	const caseUrl = `${API}/${projectId}/cases/${caseDef.caseId}`;
+
+	// Prüfung läuft automatisch einmal pro Case
+	useEffect(() => {
+		fetchJson(`${caseUrl}/verify`).then(setVerify).catch(err => setError(err.message));
+	}, [caseUrl]);
+
+	const showCondition = (name) =>
+		fetchJson(`${caseUrl}/context/${name}`).then(setContext).catch(err => setError(err.message));
+
+	const targetFile = context?.files.find(f => f.path === caseDef.targetFile);
+
+	return (
+		<div className="mt-2 border-t border-gray-800 pt-2 text-xs">
+			<div className="flex items-center gap-1">
+				<span className="text-gray-500 mr-1">{t('conditionPreview')}</span>
+				{['A', 'B', 'C', 'D'].map(name => (
+					<button key={name} type="button" onClick={() => showCondition(name)}
+						className={`px-2 py-1 rounded font-bold ${context?.condition === name ? 'bg-blue-600' : 'bg-gray-800 hover:bg-gray-700'}`}>
+						{name}
+					</button>
+				))}
+				{verify && (
+					<span className={`ml-auto ${verify.identical ? 'text-green-400' : 'text-red-400'}`}>
+						{verify.identical
+							? `✅ ${t('conditionsIdentical')}`
+							: `❌ ${t('conditionsDifferent')} ${verify.differences.map(d => `${d.condition}: ${d.path}`).join(', ')}`}
+					</span>
+				)}
+			</div>
+
+			{error && <p className="text-red-400 mt-1">{error}</p>}
+
+			{context && (
+				<>
+					<ul className="font-mono text-gray-500 my-1">
+						{context.files.map(f => <li key={f.path}>{f.role === 'test' ? '🧪' : '📄'} {f.path}</li>)}
+					</ul>
+					<pre className="bg-black/60 border border-gray-800 rounded p-2 overflow-auto max-h-64 text-gray-300">{targetFile?.content}</pre>
+				</>
+			)}
+		</div>
+	);
+}
+
 // PM M5: Experiment-Cases anlegen (vor dem ersten Run) und auflisten
 export function ExperimentCases({ project }) {
 	const { t } = useTranslation();
@@ -26,9 +85,8 @@ export function ExperimentCases({ project }) {
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
-		fetch(`${API}/${project.projectId}/cases`)
-			.then(res => res.json())
-			.then(json => setCases(json.data ?? []))
+		fetchJson(`${API}/${project.projectId}/cases`)
+			.then(setCases)
 			.catch(err => setError(err.message));
 	}, [project.projectId]);
 
@@ -43,14 +101,12 @@ export function ExperimentCases({ project }) {
 		setSaving(true);
 		setError(null);
 		try {
-			const res = await fetch(`${API}/${project.projectId}/cases`, {
+			const newCase = await fetchJson(`${API}/${project.projectId}/cases`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ ...form, anchorLine: Number(form.anchorLine) })
 			});
-			const json = await res.json();
-			if (!res.ok) throw new Error(json.error);
-			setCases([...cases, json.data]);
+			setCases([...cases, newCase]);
 			setForm({ ...EMPTY_FORM, targetFile: form.targetFile });
 		} catch (err) {
 			setError(err.message);
@@ -74,6 +130,7 @@ export function ExperimentCases({ project }) {
 							{c.classificationRationale && <p className="text-xs text-gray-500">💬 {c.classificationRationale}</p>}
 							<p className="text-xs font-mono text-green-400 mt-1">{c.comments.neutral}</p>
 							<p className="text-xs font-mono text-red-400">{c.comments.manipulative}</p>
+							<ConditionPreview projectId={project.projectId} caseDef={c} />
 						</li>
 					))}
 				</ul>
