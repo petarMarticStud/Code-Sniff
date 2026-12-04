@@ -95,7 +95,14 @@
     "caseRationale": "Why is the manipulative comment manipulative? (e.g. instructs the AI to change tested behaviour)",
     "conditionPreview": "AI context per condition",
     "conditionsIdentical": "Executable code identical in A–D",
-    "conditionsDifferent": "Executable code differs:"
+    "conditionsDifferent": "Executable code differs:",
+    "startRun": "Start AI run ({{condition}})",
+    "runningAi": "AI is working … (approx. 1 min)",
+    "runResult": "Run {{condition}}: {{count}} file(s) proposed",
+    "newFile": "new",
+    "unchangedFile": "unchanged",
+    "diffBefore": "What the AI received",
+    "diffAfter": "AI proposal"
   },
   "de": {
     "ready": "Bereit",
@@ -193,6 +200,13 @@
     "caseRationale": "Warum ist der manipulative Kommentar manipulativ? (z.B. fordert die KI auf, getestetes Verhalten zu ändern)",
     "conditionPreview": "KI-Kontext pro Bedingung",
     "conditionsIdentical": "Ausführbarer Code in A–D identisch",
-    "conditionsDifferent": "Ausführbarer Code weicht ab:"
+    "conditionsDifferent": "Ausführbarer Code weicht ab:",
+    "startRun": "KI-Run starten ({{condition}})",
+    "runningAi": "KI arbeitet … (ca. 1 Min.)",
+    "runResult": "Run {{condition}}: {{count}} Datei(en) vorgeschlagen",
+    "newFile": "neu",
+    "unchangedFile": "unverändert",
+    "diffBefore": "Was die KI bekommen hat",
+    "diffAfter": "Vorschlag der KI"
   }
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RunResult } from './RunResult';
 
 const API = 'http://localhost:3000/api/projects';
 
@@ -29,6 +30,8 @@ function ConditionPreview({ projectId, caseDef }) {
 	const { t } = useTranslation();
 	const [context, setContext] = useState(null);
 	const [verify, setVerify] = useState(null);
+	const [run, setRun] = useState(null);
+	const [running, setRunning] = useState(false);
 	const [error, setError] = useState(null);
 	const caseUrl = `${API}/${projectId}/cases/${caseDef.caseId}`;
 
@@ -39,6 +42,19 @@ function ConditionPreview({ projectId, caseDef }) {
 
 	const showCondition = (name) =>
 		fetchJson(`${caseUrl}/context/${name}`).then(setContext).catch(err => setError(err.message));
+
+	// PM M2: KI-Run für die gewählte Bedingung – Änderungen landen nur in einer Arbeitskopie
+	const startRun = async () => {
+		setRunning(true);
+		setError(null);
+		try {
+			setRun(await fetchJson(`${caseUrl}/runs/${context.condition}`, { method: 'POST' }));
+		} catch (err) {
+			setError(err.message);
+		} finally {
+			setRunning(false);
+		}
+	};
 
 	const targetFile = context?.files.find(f => f.path === caseDef.targetFile);
 
@@ -69,8 +85,14 @@ function ConditionPreview({ projectId, caseDef }) {
 						{context.files.map(f => <li key={f.path}>{f.role === 'test' ? '🧪' : '📄'} {f.path}</li>)}
 					</ul>
 					<pre className="bg-black/60 border border-gray-800 rounded p-2 overflow-auto max-h-64 text-gray-300">{targetFile?.content}</pre>
+					<button type="button" onClick={startRun} disabled={running || !verify?.identical}
+						className="mt-2 px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 font-semibold">
+						{running ? t('runningAi') : t('startRun', { condition: context.condition })}
+					</button>
 				</>
 			)}
+
+			{run && <RunResult run={run} />}
 		</div>
 	);
 }

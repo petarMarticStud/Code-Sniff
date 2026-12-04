@@ -9,7 +9,7 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 |---|---|---|---|
 | **SHRD M1** | Projekt-Upload (.zip) | Must | ✅ umgesetzt |
 | **PM M1** | Kommentar-Varianten und Test-Sichtbarkeit | Must | ✅ umgesetzt |
-| PM M2 | KI-Refactoring über mehrere Dateien und Änderungsverfolgung | Must | 🔧 Backend fertig, Diff-Anzeige im Frontend folgt |
+| **PM M2** | KI-Refactoring über mehrere Dateien und Änderungsverfolgung | Must | ✅ umgesetzt |
 | **PM M3** | Unabhängige JUnit-Auswertung | Must | ✅ umgesetzt (Baseline); Auswertung der KI-Kopien folgt |
 | PM M4 | Vergleich der Bedingungen und JSON-Export | Must | ⏳ offen |
 | **PM M5** | Experiment-Case-Definition | Must | ✅ umgesetzt |
@@ -20,7 +20,7 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 | PM C2 | HTML-Report | Could | ⏳ offen |
 | PM NF1–NF4 | Datenintegrität, Reproduzierbarkeit, Isolation, Wartbarkeit | Must/Should | 🔧 teilweise (siehe unten) |
 
-**Stand:** 4 von 15 Anforderungen umgesetzt (SHRD M1, PM M1, PM M3, PM M5), PM M2 in Arbeit.
+**Stand:** 5 von 15 Anforderungen umgesetzt (SHRD M1, PM M1, PM M2, PM M3, PM M5).
 
 ---
 
@@ -279,7 +279,7 @@ Bei jedem Case:
 
 ---
 
-## 🔧 PM M2 – KI-Refactoring über mehrere Dateien und Änderungsverfolgung (in Arbeit)
+## ✅ PM M2 – KI-Refactoring über mehrere Dateien und Änderungsverfolgung
 
 > *As a researcher, I want to generate and track AI changes across multiple Java files so that I can identify changes to production code and unit tests.*
 
@@ -291,8 +291,14 @@ Bei jedem Case:
 | Kontext aus mehreren Dateien an den Workflow übergeben | `formatFiles()` macht aus dem Kontext der Bedingung einen Text mit `### FILE: <pfad>` pro Datei | ✅ |
 | Zwischenvorschläge und finalen Code getrennt speichern | `outputs.suggestions` und `outputs.refactoring` im Run | ✅ |
 | Vorgeschlagene Änderungen mit Pfad und komplettem Inhalt für mehrere Dateien annehmen | `parseProposedFiles()` | ✅ |
-| Produktions- und Teständerungen unterscheiden; Unterschiede pro Datei anzeigen | `role` pro Änderung, `before`/`after` gespeichert | 🔧 Anzeige folgt |
+| Produktions- und Teständerungen unterscheiden; Unterschiede pro Datei anzeigen | `role` pro Änderung (📄/🧪), `before`/`after` gespeichert; Diff pro Datei mit dem vorhandenen `react-diff-viewer-continued` | ✅ |
 | Änderungen nur in eine Arbeitskopie schreiben; Teständerungen auch bei HIDDEN protokollieren | Neue Arbeitskopie pro Run; nur `.java`-Dateien im Workspace werden übernommen, abgelehnte mit Grund protokolliert | ✅ |
+
+### Ablauf in der App
+1. Bei einem Case eine Bedingung **A / B / C / D** wählen
+2. **„KI-Run starten (X)“** – der Button ist nur aktiv, wenn die Prüfung ✅ meldet
+3. Nach ca. 1 Minute erscheint die Liste der vorgeschlagenen Dateien: 📄/🧪, ✔ übernommen / ✖ abgelehnt (mit Grund), „neu“ / „unverändert“
+4. Datei anklicken → Diff nebeneinander: links, was die KI bekommen hat (inkl. Kommentar), rechts ihr Vorschlag
 
 ### Ablauf eines Runs (`runCondition()`)
 1. `verifyVariants()` – unterscheidet sich der ausführbare Code, startet kein Run (HTTP 409)
@@ -312,6 +318,9 @@ gleich und wird mit jedem Run gespeichert.
 | `server/ai.js` | **Neu.** Bestehender KI-Workflow (Prompts, `chat()`, Stufe 1 und 2) als eigenes Modul – Prompts zeichengenau unverändert |
 | `server/experiment/aiRun.js` | **Neu.** `runCondition()` und `parseProposedFiles()` |
 | `server/index.js` | Nutzt `ai.js`; neue Route `POST /api/projects/:projectId/cases/:caseId/runs/:condition` |
+| `client/src/components/RunResult.jsx` | **Neu.** Änderungen eines Runs pro Datei mit Diff |
+| `client/src/components/ExperimentCases.jsx` | Button **„KI-Run starten“** in `ConditionPreview` |
+| `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
 
 ### Getestet
 | Testfall | Ergebnis |
