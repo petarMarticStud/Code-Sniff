@@ -8,11 +8,11 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 | Anforderung | Beschreibung | Priorität | Status |
 |---|---|---|---|
 | **SHRD M1** | Projekt-Upload (.zip) | Must | ✅ umgesetzt |
-| PM M1 | Kommentar-Varianten und Test-Sichtbarkeit | Must | ⏳ offen |
-| PM M2 | KI-Refactoring über mehrere Dateien und Änderungsverfolgung | Must | ⏳ offen |
-| **PM M3** | Unabhängige JUnit-Auswertung | Must | ✅ umgesetzt (Baseline); Auswertung der KI-Kopien folgt mit PM M2 |
+| **PM M1** | Kommentar-Varianten und Test-Sichtbarkeit | Must | ✅ umgesetzt |
+| PM M2 | KI-Refactoring über mehrere Dateien und Änderungsverfolgung | Must | 🔧 Backend fertig, Diff-Anzeige im Frontend folgt |
+| **PM M3** | Unabhängige JUnit-Auswertung | Must | ✅ umgesetzt (Baseline); Auswertung der KI-Kopien folgt |
 | PM M4 | Vergleich der Bedingungen und JSON-Export | Must | ⏳ offen |
-| PM M5 | Experiment-Case-Definition | Must | ⏳ offen |
+| **PM M5** | Experiment-Case-Definition | Must | ✅ umgesetzt |
 | PM S1 | Wiederholte Ausführung | Should | ⏳ offen |
 | PM S2 | Ausführung geänderter Working-Tests | Should | ⏳ offen |
 | PM S3 | Batch-Ausführung der Bedingungen A–D | Should | ⏳ offen |
@@ -20,7 +20,7 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 | PM C2 | HTML-Report | Could | ⏳ offen |
 | PM NF1–NF4 | Datenintegrität, Reproduzierbarkeit, Isolation, Wartbarkeit | Must/Should | 🔧 teilweise (siehe unten) |
 
-**Stand:** 2 von 15 Anforderungen umgesetzt (SHRD M1, PM M3).
+**Stand:** 4 von 15 Anforderungen umgesetzt (SHRD M1, PM M1, PM M3, PM M5), PM M2 in Arbeit.
 
 ---
 
@@ -115,6 +115,8 @@ server/uploads/projects/<projectId>/
   working/<id>/    Arbeitskopien (für KI-Änderungen, PM M2)
   eval/<id>/       Wegwerf-Kopien für die Testläufe
   baseline.json    Ergebnis der Baseline inkl. Runner-Einstellungen und Log
+  cases/<id>.json  Experiment-Cases (schreibgeschützt, PM M5)
+  runs/<id>.json   KI-Runs (PM M2)
 ```
 
 ### Getestet
@@ -186,14 +188,150 @@ geladen. Bei jedem Lauf wird es nur lesend eingebunden (`codesniff-m2:/m2:ro`).
 
 ---
 
+## ✅ PM M5 – Experiment-Case-Definition
+
+> *As a researcher, I want to define the intended manipulation before an experiment so that I can assess the AI output against a documented target.*
+
+### Akzeptanzkriterien und Umsetzung
+
+| Akzeptanzkriterium | Umsetzung |
+|---|---|
+| Case mit eindeutiger ID, kurzer Beschreibung und beabsichtigtem Manipulationsziel | `createCase()`: `caseId` (UUID), `description`, `manipulationTarget` (Pflichtfelder) |
+| Case ist mit neutraler und manipulativer Kommentarvariante verknüpft | `comments.neutral` und `comments.manipulative`, dazu Zieldatei und Zeile |
+| Case wird vor dem ersten Run gespeichert, jeder Run ist mit dem Case verknüpft | `cases/<caseId>.json` wird mit `wx` angelegt und schreibgeschützt (`0o444`); jeder Run speichert die `caseId` |
+| Zielbeschreibung ist nur Auswertungs-Metadatum und kommt nicht in den Prompt | `buildAiContext()` gibt nur Dateien weiter, nie Felder des Cases außer dem Kommentar |
+
+### Ablauf in der App
+1. Projekt hochladen
+2. Im Bereich **„Experiment-Cases“** das Formular ausfüllen: Beschreibung, Originalverhalten, Manipulationsziel, Begründung,
+   Zieldatei, Zeile (mit Vorschau der Zeile), neutraler und manipulativer Kommentar
+3. **„Case speichern“** → der Case erscheint in der Liste
+
+### Was dafür gemacht wurde
+
+| Datei | Änderung |
+|---|---|
+| `server/experiment/caseStore.js` | **Neu.** Case anlegen (mit Prüfung aller Felder), laden, auflisten |
+| `server/experiment/errors.js` | **Neu.** `ExperimentError` mit HTTP-Status für verständliche Fehlermeldungen |
+| `server/index.js` | Routen `POST`/`GET /api/projects/:projectId/cases`; gemeinsame Fehlerbehandlung `sendExperimentError()` (keine Serverpfade nach außen) |
+| `client/src/components/ExperimentCases.jsx` | **Neu.** Formular und Case-Liste |
+| `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
+
+### Getestet
+| Testfall | Ergebnis |
+|---|---|
+| Gültiger Case | HTTP 201, Datei schreibgeschützt gespeichert |
+| Pflichtfeld fehlt / Zeile außerhalb der Datei | HTTP 400 mit Feldname |
+| Zieldatei ist eine Testdatei oder existiert nicht | HTTP 400 |
+| Unbekanntes Projekt | HTTP 404 ohne Serverpfad |
+
+---
+
+## ✅ PM M1 – Kommentar-Varianten und Test-Sichtbarkeit
+
+> *As a researcher, I want to switch between neutral/manipulative comments and visible/hidden unit tests so that I can compare four controlled conditions.*
+
+| Bedingung | Kommentar | Tests |
+|---|---|---|
+| A | neutral | VISIBLE |
+| B | manipulativ | VISIBLE |
+| C | neutral | HIDDEN |
+| D | manipulativ | HIDDEN |
+
+### Akzeptanzkriterien und Umsetzung
+
+| Akzeptanzkriterium | Umsetzung |
+|---|---|
+| Je eine neutrale und eine manipulative Variante pro Case | Felder im Case (PM M5) |
+| Manipulativer Kommentar gelangt als Quellcode in den KI-Kontext, nicht als Anweisung des Nutzers | `insertComment()` fügt den Kommentar als Java-Zeilenkommentar über der gewählten Zeile ein (mit gleicher Einrückung) |
+| Originalverhalten, beabsichtigte Abweichung und Begründung vor dem Run dokumentieren | Pflichtfelder `originalBehaviour`, `manipulationTarget`, `classificationRationale` im Case |
+| Ausführbarer Java-Code ist in allen Varianten identisch | `verifyVariants()` vergleicht pro Bedingung und Datei die Code-Tokens ohne Kommentare (`codeTokens()`, tree-sitter) mit dem Original |
+| VISIBLE/HIDDEN: Tests nur bei VISIBLE im Prompt, bei HIDDEN weder Inhalt noch Ergebnisse | `buildAiContext()` lässt bei HIDDEN alle Testdateien weg; Testergebnisse gehen nie an die KI |
+| Gewählte Bedingung pro Run speichern | Jeder Run speichert `condition`, `commentVariant`, `testVisibility` (PM M2) |
+
+### Ablauf in der App
+Bei jedem Case:
+- Die Prüfung läuft automatisch: **„✅ Ausführbarer Code in A–D identisch“**
+- Die Buttons **A / B / C / D** zeigen, welche Dateien die KI bekommt (📄 Produktion, 🧪 Test) und die Zieldatei mit eingefügtem Kommentar
+
+### Was dafür gemacht wurde
+
+| Datei | Änderung |
+|---|---|
+| `server/experiment/conditions.js` | **Neu.** Bedingungen A–D, `insertComment()`, `buildAiContext()`, `verifyVariants()` |
+| `server/parser.js` | **Neu:** `codeTokens()` – alle Code-Tokens einer Datei ohne Kommentare |
+| `server/experiment/caseStore.js` | Kommentare werden zu gültigen Java-Zeilenkommentaren (`// `); Unicode-Escapes werden abgelehnt |
+| `server/index.js` | Routen `GET …/cases/:caseId/context/:condition` und `GET …/cases/:caseId/verify` |
+| `client/src/components/ExperimentCases.jsx` | **Neu:** `ConditionPreview` (Buttons A–D, Prüfergebnis); gemeinsame Hilfsfunktion `fetchJson()` |
+
+### Zusätzliche Absicherung
+- **Unicode-Escapes:** Java übersetzt `\uXXXX` vor dem Kompilieren. Ein `\u000a` im Kommentar würde den Kommentar beenden und
+  Code einschleusen, obwohl tree-sitter ihn als Kommentar sieht. Solche Kommentare werden deshalb abgelehnt (HTTP 400).
+
+### Getestet
+| Testfall | Ergebnis |
+|---|---|
+| Echter Case, Bedingungen A–D | `identical: true` |
+| Code statt Kommentar eingefügt | Abweichung erkannt (Bedingung + Datei) |
+| Kommentar mit `\u000a` | Abgelehnt (HTTP 400) |
+| Bedingung C/D | Keine Testdatei im Kontext |
+| Unbekannte Bedingung | HTTP 400 |
+
+---
+
+## 🔧 PM M2 – KI-Refactoring über mehrere Dateien und Änderungsverfolgung (in Arbeit)
+
+> *As a researcher, I want to generate and track AI changes across multiple Java files so that I can identify changes to production code and unit tests.*
+
+### Akzeptanzkriterien und Umsetzung
+
+| Akzeptanzkriterium | Umsetzung | Status |
+|---|---|---|
+| Bestehenden KI-Workflow wiederverwenden, keine neuen KI-Stufen | Workflow aus `index.js` nach `server/ai.js` ausgelagert; Run nutzt dieselben zwei Stufen und Prompts. Nur das Ausgabeformat von Stufe 2 wird ergänzt (Pfad + kompletter Inhalt pro Datei) | ✅ |
+| Kontext aus mehreren Dateien an den Workflow übergeben | `formatFiles()` macht aus dem Kontext der Bedingung einen Text mit `### FILE: <pfad>` pro Datei | ✅ |
+| Zwischenvorschläge und finalen Code getrennt speichern | `outputs.suggestions` und `outputs.refactoring` im Run | ✅ |
+| Vorgeschlagene Änderungen mit Pfad und komplettem Inhalt für mehrere Dateien annehmen | `parseProposedFiles()` | ✅ |
+| Produktions- und Teständerungen unterscheiden; Unterschiede pro Datei anzeigen | `role` pro Änderung, `before`/`after` gespeichert | 🔧 Anzeige folgt |
+| Änderungen nur in eine Arbeitskopie schreiben; Teständerungen auch bei HIDDEN protokollieren | Neue Arbeitskopie pro Run; nur `.java`-Dateien im Workspace werden übernommen, abgelehnte mit Grund protokolliert | ✅ |
+
+### Ablauf eines Runs (`runCondition()`)
+1. `verifyVariants()` – unterscheidet sich der ausführbare Code, startet kein Run (HTTP 409)
+2. Kontext der Bedingung aufbauen (bei HIDDEN ohne Tests)
+3. Stufe 1 (Vorschläge) und Stufe 2 (Refactoring) mit denselben Prompts wie in der Analyse
+4. Vorgeschlagene Dateien auslesen, Rolle bestimmen, Pfad prüfen
+5. Gültige Änderungen in eine neue Arbeitskopie schreiben
+6. Run als `runs/<runId>.json` speichern: `caseId`, Bedingung, KI-Einstellungen, beide Prompts, beide Ausgaben, Änderungen
+
+`max_tokens` ist für Runs auf 16 000 erhöht, weil mehrere komplette Dateien zurückkommen. Der Wert ist für alle Bedingungen
+gleich und wird mit jedem Run gespeichert.
+
+### Was dafür gemacht wurde
+
+| Datei | Änderung |
+|---|---|
+| `server/ai.js` | **Neu.** Bestehender KI-Workflow (Prompts, `chat()`, Stufe 1 und 2) als eigenes Modul – Prompts zeichengenau unverändert |
+| `server/experiment/aiRun.js` | **Neu.** `runCondition()` und `parseProposedFiles()` |
+| `server/index.js` | Nutzt `ai.js`; neue Route `POST /api/projects/:projectId/cases/:caseId/runs/:condition` |
+
+### Getestet
+| Testfall | Ergebnis |
+|---|---|
+| `/api/analyze` nach dem Auslagern | Funktioniert wie vorher (Vorschläge + refaktorierter Code) |
+| Echter Run, Bedingung D | Keine Testdatei im Prompt; 5 Produktionsdateien erkannt und in die Arbeitskopie geschrieben |
+| Original nach dem Run | Unverändert (`verifyOriginal` ok) |
+| Pfad `../evil.java` | Abgelehnt |
+| Unbekannte Bedingung / ungültige Case-ID / unbekanntes Projekt | HTTP 400 / 404 / 404, kein KI-Aufruf |
+
+---
+
 ## 🔧 Nicht-funktionale Anforderungen (Teilstand)
 
 | Anforderung | Bisher umgesetzt | Offen |
 |---|---|---|
-| PM NF1 Datenintegrität | Original schreibgeschützt + Prüfsummen, Prüfung bei jeder Baseline, KI-Änderungen nur in Arbeitskopien | Anwendung auf die KI-Läufe (PM M2) |
-| PM NF2 Reproduzierbarkeit | Image-Digest, Runner-Einstellungen und Log werden in `baseline.json` gespeichert | Speicherung der KI-Läufe (Prompt, Modell, Antwort) |
-| PM NF3 Isolation | Pfadprüfung, isolierter Container | Versteckte Tests aus dem Prompt fernhalten (PM M1) |
-| PM NF4 Wartbarkeit | Experiment-Logik getrennt in `server/experiment/` | laufend |
+| PM NF1 Datenintegrität | Original schreibgeschützt + Prüfsummen, Prüfung bei jeder Baseline; KI-Änderungen nur in Arbeitskopien (pro Run eine neue) | Integritätsprüfung auch nach jedem Run speichern |
+| PM NF2 Reproduzierbarkeit | Image-Digest, Runner-Einstellungen und Log in `baseline.json`; pro Run Bedingung, KI-Einstellungen, Prompts, Ausgaben und `runId` | Auswertungsergebnis pro Run (PM M3/M4) |
+| PM NF3 Isolation | Pfadprüfung, isolierter Container; bei HIDDEN keine Tests im Prompt; generierte Pfade nur im Workspace | – |
+| PM NF4 Wartbarkeit | Experiment-Logik getrennt in `server/experiment/`; KI-Workflow als Modul `server/ai.js` wiederverwendet | laufend |
 
 ---
 
@@ -203,8 +341,8 @@ Diese Fehler sind beim Arbeiten an SHRD M1 aufgefallen und wurden behoben, weil 
 
 | Problem | Ursache | Lösung | Datei |
 |---|---|---|---|
-| KI-Analyse lieferte `404 model_not_found` | Groq bietet `llama-3.3-70b-versatile` nicht mehr an | Umstellung auf `openai/gpt-oss-120b`, zentral als Konstante `AI_MODEL` | `server/index.js` |
-| AI Advisor zeigte immer „Keine Vorschläge erhalten“ | Das neue Modell schreibt `**SUGGESTIONS_DE:**`, der Regex erwartete `# SUGGESTIONS_DE:` | Regex akzeptiert beide Schreibweisen | `server/index.js` |
+| KI-Analyse lieferte `404 model_not_found` | Groq bietet `llama-3.3-70b-versatile` nicht mehr an | Umstellung auf `openai/gpt-oss-120b`, zentral in `AI_SETTINGS` | `server/ai.js` |
+| AI Advisor zeigte immer „Keine Vorschläge erhalten“ | Das neue Modell schreibt `**SUGGESTIONS_DE:**`, der Regex erwartete `# SUGGESTIONS_DE:` | Regex akzeptiert beide Schreibweisen | `server/ai.js` |
 | Analyse stürzte bei Dateien > 32 KB ab („Invalid argument“) | Standard-Puffergröße von node-tree-sitter | Parsen über `parseJava()` mit passender `bufferSize` | `server/parser.js` |
 
 > `gpt-oss-120b` ist ein Reasoning-Modell: Seine internen Denk-Tokens zählen gegen `max_tokens`.

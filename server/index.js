@@ -10,6 +10,7 @@ const projectStore = require('./experiment/projectStore');
 const junitRunner = require('./experiment/junitRunner');
 const caseStore = require('./experiment/caseStore');
 const conditions = require('./experiment/conditions');
+const aiRun = require('./experiment/aiRun');
 const ai = require('./ai');
 
 const app = express();
@@ -184,6 +185,16 @@ app.get('/api/projects/:projectId/cases/:caseId/context/:condition', async (req,
 app.get('/api/projects/:projectId/cases/:caseId/verify', async (req, res) => {
     try {
         res.json({ status: 'success', data: await conditions.verifyVariants(req.params.projectId, req.params.caseId) });
+    } catch (err) {
+        sendExperimentError(res, err);
+    }
+});
+
+// PM M2: KI-Run für einen Case in Bedingung A/B/C/D – Änderungen landen nur in einer Arbeitskopie
+app.post('/api/projects/:projectId/cases/:caseId/runs/:condition', async (req, res) => {
+    try {
+        const { projectId, caseId, condition } = req.params;
+        res.status(201).json({ status: 'success', data: await aiRun.runCondition(projectId, caseId, condition) });
     } catch (err) {
         sendExperimentError(res, err);
     }
