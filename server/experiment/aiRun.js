@@ -131,6 +131,19 @@ async function loadRun(projectId, runId) {
     return JSON.parse(await fsp.readFile(runFile(projectId, runId), 'utf8'));
 }
 
+/** Ergänzt einen bestehenden Run (Testergebnis, Annotation) */
+const saveRun = (run) => fsp.writeFile(runFile(run.projectId, run.runId), JSON.stringify(run, null, 2), 'utf8');
+
+async function listRuns(projectId) {
+    const dir = runsDir(projectId);
+    await fsp.mkdir(dir, { recursive: true }); // noch keine Runs → leere Liste
+    const runs = [];
+    for (const f of (await fsp.readdir(dir)).filter(f => f.endsWith('.json'))) {
+        runs.push(JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8')));
+    }
+    return runs.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
 /**
  * PM M3: Produktionscode aus der Arbeitskopie des Runs gegen die unveränderten Referenztests testen.
  * Nur erlaubt, wenn die Baseline geeignet ist. Das Ergebnis wird im Run gespeichert, nie an die KI gegeben.
@@ -143,8 +156,8 @@ async function evaluateRun(projectId, runId) {
     const result = await junitRunner.runReferenceTests(projectId, projectStore.getWorkingDir(projectId, run.workingCopyId));
     run.evaluation = { ...result, originalIntegrity: await projectStore.verifyOriginal(projectId) };
 
-    await fsp.writeFile(runFile(projectId, runId), JSON.stringify(run, null, 2), 'utf8');
+    await saveRun(run);
     return run.evaluation;
 }
 
-module.exports = { runCondition, evaluateRun, parseProposedFiles };
+module.exports = { runCondition, evaluateRun, loadRun, saveRun, listRuns, parseProposedFiles };

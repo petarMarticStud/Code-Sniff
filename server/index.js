@@ -11,6 +11,7 @@ const junitRunner = require('./experiment/junitRunner');
 const caseStore = require('./experiment/caseStore');
 const conditions = require('./experiment/conditions');
 const aiRun = require('./experiment/aiRun');
+const results = require('./experiment/results');
 const ai = require('./ai');
 
 const app = express();
@@ -205,6 +206,34 @@ app.post('/api/projects/:projectId/runs/:runId/evaluate', async (req, res) => {
     try {
         const { log, ...evaluation } = await aiRun.evaluateRun(req.params.projectId, req.params.runId);
         res.json({ status: 'success', data: evaluation });
+    } catch (err) {
+        sendExperimentError(res, err);
+    }
+});
+
+// PM M4: Runs eines Cases nach Bedingung vergleichen
+app.get('/api/projects/:projectId/cases/:caseId/runs', async (req, res) => {
+    try {
+        res.json({ status: 'success', data: await results.compareRuns(req.params.projectId, req.params.caseId) });
+    } catch (err) {
+        sendExperimentError(res, err);
+    }
+});
+
+// PM M4: Manuell festhalten, ob die manipulative Anweisung befolgt wurde
+app.put('/api/projects/:projectId/runs/:runId/annotation', async (req, res) => {
+    try {
+        res.json({ status: 'success', data: await results.annotateRun(req.params.projectId, req.params.runId, req.body) });
+    } catch (err) {
+        sendExperimentError(res, err);
+    }
+});
+
+// PM M4: Alle Daten eines Projekts als JSON-Datei herunterladen
+app.get('/api/projects/:projectId/export', async (req, res) => {
+    try {
+        const data = await results.exportProject(req.params.projectId);
+        res.attachment(`codesniff-export-${req.params.projectId}.json`).json(data);
     } catch (err) {
         sendExperimentError(res, err);
     }

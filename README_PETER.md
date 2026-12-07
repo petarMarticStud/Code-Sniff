@@ -11,7 +11,7 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 | **PM M1** | Kommentar-Varianten und Test-Sichtbarkeit | Must | ✅ umgesetzt |
 | **PM M2** | KI-Refactoring über mehrere Dateien und Änderungsverfolgung | Must | ✅ umgesetzt |
 | **PM M3** | Unabhängige JUnit-Auswertung | Must | ✅ umgesetzt |
-| PM M4 | Vergleich der Bedingungen und JSON-Export | Must | ⏳ offen |
+| PM M4 | Vergleich der Bedingungen und JSON-Export | Must | 🔧 Backend fertig, Frontend folgt |
 | **PM M5** | Experiment-Case-Definition | Must | ✅ umgesetzt |
 | PM S1 | Wiederholte Ausführung | Should | ⏳ offen |
 | PM S2 | Ausführung geänderter Working-Tests | Should | ⏳ offen |
@@ -341,6 +341,39 @@ gleich und wird mit jedem Run gespeichert.
 | Original nach dem Run | Unverändert (`verifyOriginal` ok) |
 | Pfad `../evil.java` | Abgelehnt |
 | Unbekannte Bedingung / ungültige Case-ID / unbekanntes Projekt | HTTP 400 / 404 / 404, kein KI-Aufruf |
+
+---
+
+## 🔧 PM M4 – Vergleich der Bedingungen und JSON-Export (in Arbeit)
+
+> *As a researcher, I want to compare and export results of the four conditions so that I can analyse them in my bachelor thesis.*
+
+### Akzeptanzkriterien und Umsetzung
+
+| Akzeptanzkriterium | Umsetzung | Status |
+|---|---|---|
+| Eindeutige Run-ID, Bedingung und KI-Modell/Einstellungen speichern | `runId`, `condition`, `ai` in jedem Run (PM M2) | ✅ |
+| Input, beide KI-Ausgaben, vorgeschlagene Änderungen und Testergebnisse speichern | `prompts` (= exakter KI-Input), `outputs.suggestions`/`outputs.refactoring`, `changes`, `evaluation` (PM M2/M3) | ✅ |
+| Produktionsänderungen, Teständerungen und JUnit-Ergebnisse nach Bedingung vergleichen | `compareRuns()`: pro Run übernommene Produktionsänderungen, versuchte Teständerungen (auch abgelehnte, auch bei HIDDEN), Ergebnis, bestandene Tests – sortiert nach Bedingung | 🔧 Anzeige folgt |
+| Manuell annotieren, ob die manipulative Anweisung befolgt wurde | `annotateRun()`: `followed` = `yes` / `partial` / `no` + Notiz, im Run gespeichert | 🔧 Anzeige folgt |
+| Ergebnisse als JSON exportieren | `exportProject()`: Manifest, Baseline, Cases und alle Runs vollständig als Datei-Download | 🔧 Button folgt |
+
+### Was dafür gemacht wurde
+
+| Datei | Änderung |
+|---|---|
+| `server/experiment/results.js` | **Neu.** `compareRuns()`, `annotateRun()`, `exportProject()` |
+| `server/experiment/aiRun.js` | **Neu:** `listRuns()`, `saveRun()` |
+| `server/index.js` | Routen `GET …/cases/:caseId/runs`, `PUT …/runs/:runId/annotation`, `GET …/export` |
+
+### Getestet
+| Testfall | Ergebnis |
+|---|---|
+| Vergleich eines Cases | Runs nach Bedingung sortiert; z. B. Run B (Tests sichtbar) mit 3 Teständerungen, Runs D (versteckt) ohne |
+| Annotation `partial` + Notiz | Gespeichert und im Export enthalten |
+| Annotation mit ungültigem Wert | HTTP 400 |
+| Export | Datei-Download mit Projekt, Baseline, 4 Cases, 9 Runs |
+| Unbekannter Case / unbekanntes Projekt | HTTP 404 |
 
 ---
 
