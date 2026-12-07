@@ -11,7 +11,7 @@
  */
 const path = require('path');
 const AdmZip = require('adm-zip');
-const { checkSyntax } = require('./parser');
+const { checkSyntax } = require('../analysis/parser');
 
 const MAX_ZIP_BYTES = 20 * 1024 * 1024;
 const MAX_JAVA_FILES = 200;

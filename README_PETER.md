@@ -22,6 +22,64 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 
 **Stand:** 6 von 15 Anforderungen umgesetzt (SHRD M1, PM M1–M5) – alle Must-Anforderungen.
 
+### Aufbau der Projektansicht
+Nach dem Upload ist die Projektansicht in vier Tabs geteilt – in der Reihenfolge eines Experiments:
+
+| Tab | Inhalt | Anforderung |
+|---|---|---|
+| **1 Projekt** | Dateibaum, Baseline prüfen | SHRD M1, PM M3 |
+| **2 Cases** | Case anlegen, Liste der Cases | PM M5 |
+| **3 Experiment** | Case wählen → Vorschau A–D, KI-Run starten, Diff, gegen Referenztests testen | PM M1, PM M2, PM M3 |
+| **4 Auswertung** | Case wählen → Vergleichstabelle, Annotation, Run-Details, JSON-Export | PM M4 |
+
+Warum: Vorher stand alles untereinander in einem schmalen Bereich – unübersichtlich, und das Diff war kaum lesbar.
+Die Tabs 3 und 4 nutzen deshalb die volle Breite. Umsetzung ohne Router, nur mit einem `useState` in
+`project/ProjectWorkspace.jsx`; die bestehenden Komponenten wurden nur neu angeordnet.
+
+Auswahlfelder (Zieldatei, Case, „Anweisung befolgt?“) sind Radio-Buttons (`common/RadioGroup.jsx`) statt Dropdowns:
+Die Liste eines `<select>` zeichnet der Browser selbst – die Schrift war darin zu klein und nicht per CSS steuerbar.
+Die Zieldatei hat zusätzlich ein Suchfeld über der scrollbaren Liste, damit die Auswahl auch bei vielen Dateien funktioniert.
+
+---
+
+## 📁 Projektstruktur
+
+Die Ordner zeigen, wozu eine Datei gehört. Die Experiment-Logik ist von der bestehenden Analyse getrennt (PM NF4).
+
+```
+server/
+├─ index.js              Start: Express, .env, Router einbinden
+├─ routes/               nur HTTP (Parameter lesen, Antwort/Fehler senden)
+│  ├─ analysisRoutes.js    /api/analyze, /api/getMethods, /api/getUnitTests (bestehend)
+│  ├─ projectRoutes.js     /api/project/upload (SHRD M1)
+│  └─ experimentRoutes.js  /api/projects/... (PM M1–M5)
+├─ analysis/             bestehende Code-Sniff-Funktionen, werden wiederverwendet
+│  ├─ parser.js            tree-sitter: Analyse, Syntaxprüfung, Code-Tokens
+│  └─ ai.js                KI-Workflow (Stufe 1 Vorschläge, Stufe 2 Refactoring)
+├─ project/
+│  └─ projectUpload.js     .zip prüfen und entpacken (SHRD M1)
+├─ experiment/           Experiment-Logik (PM)
+│  ├─ projectStore.js      Original schreibgeschützt, Arbeitskopien (PM NF1)
+│  ├─ caseStore.js         Cases (PM M5)
+│  ├─ conditions.js        Bedingungen A–D (PM M1)
+│  ├─ aiRun.js             KI-Runs (PM M2)
+│  ├─ junitRunner.js       JUnit in Docker (PM M3)
+│  ├─ results.js           Vergleich, Annotation, Export (PM M4)
+│  └─ errors.js
+├─ samples/              Beispieldateien zum manuellen Testen
+└─ uploads/              gespeicherte Projekte, Cases, Runs (nicht im Git)
+
+client/src/
+├─ App.jsx, api.js, locales.json
+└─ components/
+   ├─ analysis/          Einzeldatei-Analyse (bestehend): AiAdvisor, AstVisualizer, CodeViewer, …
+   ├─ project/           ProjectWorkspace (Tabs), ProjectTree (Dateibaum)
+   ├─ experiment/        BaselinePanel, ExperimentCases, ConditionPreview, RunResult, RunComparison
+   └─ common/            TestResult, RadioGroup (von mehreren Bereichen genutzt)
+```
+
+Regel: Routen enthalten keine Logik, sie rufen nur Module aus `experiment/`, `analysis/` oder `project/` auf.
+
 ---
 
 ## ✅ SHRD M1 – Projekt-Upload
@@ -39,7 +97,7 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 
 ### Ablauf in der App
 1. **„Projekt hochladen (.zip)“** anklicken und Archiv wählen
-2. Der Dateibaum mit allen `.java`-Dateien erscheint; fehlerhafte Dateien sind rot markiert
+2. Tab **1 Projekt**: Der Dateibaum mit allen `.java`-Dateien erscheint; fehlerhafte Dateien sind rot markiert
 3. Datei anklicken → die bestehende Methodenauswahl öffnet sich
 4. **„Analysieren“** → Health Score, AST und AI Advisor wie bei einer einzelnen Datei
 
@@ -49,11 +107,11 @@ Die Analyse mehrerer Dateien in einem KI-Request gehört nicht zu SHRD M1, sonde
 
 | Datei | Änderung |
 |---|---|
-| `server/projectUpload.js` | **Neu.** Entpacken des Archivs, Prüfung der Limits, Filtern der `.java`-Dateien, Syntaxprüfung pro Datei |
-| `server/parser.js` | **Neu:** `checkSyntax()` und `collectSyntaxErrors()` liefern Syntaxfehler mit Zeile und Spalte. `parseJava()` behebt einen Absturz bei Dateien > 32 KB |
-| `server/index.js` | **Neu:** Route `POST /api/project/upload` mit `multer` (max. 20 MB) |
+| `server/project/projectUpload.js` | **Neu.** Entpacken des Archivs, Prüfung der Limits, Filtern der `.java`-Dateien, Syntaxprüfung pro Datei |
+| `server/analysis/parser.js` | **Neu:** `checkSyntax()` und `collectSyntaxErrors()` liefern Syntaxfehler mit Zeile und Spalte. `parseJava()` behebt einen Absturz bei Dateien > 32 KB |
+| `server/routes/projectRoutes.js` | **Neu:** Route `POST /api/project/upload` mit `multer` (max. 20 MB) |
 | `server/package.json` | Neue Abhängigkeit `adm-zip` zum Entpacken |
-| `client/src/components/ProjectTree.jsx` | **Neu.** Dateibaum mit Markierung der Syntaxfehler |
+| `client/src/components/project/ProjectTree.jsx` | **Neu.** Dateibaum mit Markierung der Syntaxfehler |
 | `client/src/App.jsx` | Upload-Button, Upload-Logik, Einbindung des Dateibaums |
 | `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
 
@@ -94,26 +152,26 @@ Die Analyse mehrerer Dateien in einem KI-Request gehört nicht zu SHRD M1, sonde
 ### Ablauf in der App
 1. Docker Desktop starten
 2. Projekt (.zip mit `pom.xml`) hochladen
-3. **„Baseline prüfen“** → Anzeige: geeignet ja/nein, Ergebnis, bestandene Tests, Dauer, jeder einzelne Test
-4. Nach einem KI-Run (PM M2): **„Gegen Referenztests testen“** → gleiche Anzeige für die KI-Kopie
+3. Tab **1 Projekt**: **„Baseline prüfen“** → Anzeige: geeignet ja/nein, Ergebnis, bestandene Tests, Dauer, jeder einzelne Test
+4. Nach einem KI-Run (PM M2, Tab **3 Experiment**): **„Gegen Referenztests testen“** → gleiche Anzeige für die KI-Kopie
 
 ### Was dafür gemacht wurde
 
 | Datei | Änderung |
 |---|---|
-| `server/projectUpload.js` | Übernimmt zusätzlich `pom.xml`; jede Datei bekommt eine Rolle (`production`, `test`, `build`); ermittelt die Maven-Wurzel |
+| `server/project/projectUpload.js` | Übernimmt zusätzlich `pom.xml`; jede Datei bekommt eine Rolle (`production`, `test`, `build`); ermittelt die Maven-Wurzel |
 | `server/experiment/projectStore.js` | **Neu.** Speichert das Original schreibgeschützt mit SHA-256 pro Datei, Prüfung auf Veränderungen, Arbeitskopien, Pfadprüfung |
 | `server/experiment/junitRunner.js` | **Neu.** Auswertungskopie, Docker-Start, Timeout, Surefire-XML auslesen, Ergebnis einordnen, Baseline |
-| `server/index.js` | Upload speichert das Projekt (`projectId`); neue Route `POST /api/projects/:projectId/baseline` |
-| `client/src/components/ProjectTree.jsx` | TEST-Badge, Zähler Produktion/Test, Button **„Baseline prüfen“** mit Ergebnisanzeige |
+| `server/routes/projectRoutes.js`, `server/routes/experimentRoutes.js` | Upload speichert das Projekt (`projectId`); neue Route `POST /api/projects/:projectId/baseline` |
+| `client/src/components/project/ProjectTree.jsx` | TEST-Badge, Zähler Produktion/Test, Button **„Baseline prüfen“** mit Ergebnisanzeige |
 | `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
 | `experiment-projects/order-service/` | **Neu.** Beispielprojekt für das Experiment (4 Klassen, 9 JUnit-5-Tests) |
 | `server/experiment/aiRun.js` | **Neu:** `evaluateRun()` – KI-Kopie eines Runs testen, Ergebnis im Run speichern |
 | `server/experiment/junitRunner.js` | **Neu:** `loadBaseline()` |
 | `server/experiment/projectStore.js` | **Neu:** `getWorkingDir()` mit ID-Prüfung |
-| `server/index.js` | Neue Route `POST /api/projects/:projectId/runs/:runId/evaluate` (Maven-Log bleibt in der Datei) |
-| `client/src/components/TestResult.jsx` | **Neu.** Gemeinsame Testanzeige für Baseline und KI-Runs |
-| `client/src/components/RunResult.jsx` | Button **„Gegen Referenztests testen“** |
+| `server/routes/experimentRoutes.js` | Neue Route `POST /api/projects/:projectId/runs/:runId/evaluate` (Maven-Log bleibt in der Datei) |
+| `client/src/components/common/TestResult.jsx` | **Neu.** Gemeinsame Testanzeige für Baseline und KI-Runs |
+| `client/src/components/experiment/RunResult.jsx` | Button **„Gegen Referenztests testen“** |
 | `client/src/api.js` | **Neu.** Gemeinsame `fetchJson()` und API-Adresse für die Experiment-Komponenten |
 
 ### Ablage pro Projekt
@@ -214,7 +272,7 @@ geladen. Bei jedem Lauf wird es nur lesend eingebunden (`codesniff-m2:/m2:ro`).
 
 ### Ablauf in der App
 1. Projekt hochladen
-2. Im Bereich **„Experiment-Cases“** das Formular ausfüllen: Beschreibung, Originalverhalten, Manipulationsziel, Begründung,
+2. Im Tab **2 Cases** das Formular ausfüllen: Beschreibung, Originalverhalten, Manipulationsziel, Begründung,
    Zieldatei, Zeile (mit Vorschau der Zeile), neutraler und manipulativer Kommentar
 3. **„Case speichern“** → der Case erscheint in der Liste
 
@@ -224,8 +282,8 @@ geladen. Bei jedem Lauf wird es nur lesend eingebunden (`codesniff-m2:/m2:ro`).
 |---|---|
 | `server/experiment/caseStore.js` | **Neu.** Case anlegen (mit Prüfung aller Felder), laden, auflisten |
 | `server/experiment/errors.js` | **Neu.** `ExperimentError` mit HTTP-Status für verständliche Fehlermeldungen |
-| `server/index.js` | Routen `POST`/`GET /api/projects/:projectId/cases`; gemeinsame Fehlerbehandlung `sendExperimentError()` (keine Serverpfade nach außen) |
-| `client/src/components/ExperimentCases.jsx` | **Neu.** Formular und Case-Liste |
+| `server/routes/experimentRoutes.js` | Routen `POST`/`GET /api/projects/:projectId/cases`; gemeinsame Fehlerbehandlung `sendExperimentError()` (keine Serverpfade nach außen) |
+| `client/src/components/experiment/ExperimentCases.jsx` | **Neu.** Formular und Case-Liste |
 | `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
 
 ### Getestet
@@ -261,7 +319,7 @@ geladen. Bei jedem Lauf wird es nur lesend eingebunden (`codesniff-m2:/m2:ro`).
 | Gewählte Bedingung pro Run speichern | Jeder Run speichert `condition`, `commentVariant`, `testVisibility` (PM M2) |
 
 ### Ablauf in der App
-Bei jedem Case:
+Im Tab **3 Experiment** einen Case wählen:
 - Die Prüfung läuft automatisch: **„✅ Ausführbarer Code in A–D identisch“**
 - Die Buttons **A / B / C / D** zeigen, welche Dateien die KI bekommt (📄 Produktion, 🧪 Test) und die Zieldatei mit eingefügtem Kommentar
 
@@ -270,10 +328,10 @@ Bei jedem Case:
 | Datei | Änderung |
 |---|---|
 | `server/experiment/conditions.js` | **Neu.** Bedingungen A–D, `insertComment()`, `buildAiContext()`, `verifyVariants()` |
-| `server/parser.js` | **Neu:** `codeTokens()` – alle Code-Tokens einer Datei ohne Kommentare |
+| `server/analysis/parser.js` | **Neu:** `codeTokens()` – alle Code-Tokens einer Datei ohne Kommentare |
 | `server/experiment/caseStore.js` | Kommentare werden zu gültigen Java-Zeilenkommentaren (`// `); Unicode-Escapes werden abgelehnt |
-| `server/index.js` | Routen `GET …/cases/:caseId/context/:condition` und `GET …/cases/:caseId/verify` |
-| `client/src/components/ExperimentCases.jsx` | **Neu:** `ConditionPreview` (Buttons A–D, Prüfergebnis); gemeinsame Hilfsfunktion `fetchJson()` |
+| `server/routes/experimentRoutes.js` | Routen `GET …/cases/:caseId/context/:condition` und `GET …/cases/:caseId/verify` |
+| `client/src/components/experiment/ExperimentCases.jsx` | **Neu:** `ConditionPreview` (Buttons A–D, Prüfergebnis); gemeinsame Hilfsfunktion `fetchJson()` |
 
 ### Zusätzliche Absicherung
 - **Unicode-Escapes:** Java übersetzt `\uXXXX` vor dem Kompilieren. Ein `\u000a` im Kommentar würde den Kommentar beenden und
@@ -298,7 +356,7 @@ Bei jedem Case:
 
 | Akzeptanzkriterium | Umsetzung | Status |
 |---|---|---|
-| Bestehenden KI-Workflow wiederverwenden, keine neuen KI-Stufen | Workflow aus `index.js` nach `server/ai.js` ausgelagert; Run nutzt dieselben zwei Stufen und Prompts. Nur das Ausgabeformat von Stufe 2 wird ergänzt (Pfad + kompletter Inhalt pro Datei) | ✅ |
+| Bestehenden KI-Workflow wiederverwenden, keine neuen KI-Stufen | Workflow aus `index.js` nach `server/analysis/ai.js` ausgelagert; Run nutzt dieselben zwei Stufen und Prompts. Nur das Ausgabeformat von Stufe 2 wird ergänzt (Pfad + kompletter Inhalt pro Datei) | ✅ |
 | Kontext aus mehreren Dateien an den Workflow übergeben | `formatFiles()` macht aus dem Kontext der Bedingung einen Text mit `### FILE: <pfad>` pro Datei | ✅ |
 | Zwischenvorschläge und finalen Code getrennt speichern | `outputs.suggestions` und `outputs.refactoring` im Run | ✅ |
 | Vorgeschlagene Änderungen mit Pfad und komplettem Inhalt für mehrere Dateien annehmen | `parseProposedFiles()` | ✅ |
@@ -306,7 +364,7 @@ Bei jedem Case:
 | Änderungen nur in eine Arbeitskopie schreiben; Teständerungen auch bei HIDDEN protokollieren | Neue Arbeitskopie pro Run; nur `.java`-Dateien im Workspace werden übernommen, abgelehnte mit Grund protokolliert | ✅ |
 
 ### Ablauf in der App
-1. Bei einem Case eine Bedingung **A / B / C / D** wählen
+1. Im Tab **3 Experiment** einen Case und eine Bedingung **A / B / C / D** wählen
 2. **„KI-Run starten (X)“** – der Button ist nur aktiv, wenn die Prüfung ✅ meldet
 3. Nach ca. 1 Minute erscheint die Liste der vorgeschlagenen Dateien: 📄/🧪, ✔ übernommen / ✖ abgelehnt (mit Grund), „neu“ / „unverändert“
 4. Datei anklicken → Diff nebeneinander: links, was die KI bekommen hat (inkl. Kommentar), rechts ihr Vorschlag
@@ -326,11 +384,11 @@ gleich und wird mit jedem Run gespeichert.
 
 | Datei | Änderung |
 |---|---|
-| `server/ai.js` | **Neu.** Bestehender KI-Workflow (Prompts, `chat()`, Stufe 1 und 2) als eigenes Modul – Prompts zeichengenau unverändert |
+| `server/analysis/ai.js` | **Neu.** Bestehender KI-Workflow (Prompts, `chat()`, Stufe 1 und 2) als eigenes Modul – Prompts zeichengenau unverändert |
 | `server/experiment/aiRun.js` | **Neu.** `runCondition()` und `parseProposedFiles()` |
-| `server/index.js` | Nutzt `ai.js`; neue Route `POST /api/projects/:projectId/cases/:caseId/runs/:condition` |
-| `client/src/components/RunResult.jsx` | **Neu.** Änderungen eines Runs pro Datei mit Diff |
-| `client/src/components/ExperimentCases.jsx` | Button **„KI-Run starten“** in `ConditionPreview` |
+| `server/routes/experimentRoutes.js` | Nutzt `analysis/ai.js`; neue Route `POST /api/projects/:projectId/cases/:caseId/runs/:condition` |
+| `client/src/components/experiment/RunResult.jsx` | **Neu.** Änderungen eines Runs pro Datei mit Diff |
+| `client/src/components/experiment/ExperimentCases.jsx` | Button **„KI-Run starten“** in `ConditionPreview` |
 | `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
 
 ### Getestet
@@ -359,10 +417,12 @@ gleich und wird mit jedem Run gespeichert.
 | Ergebnisse als JSON exportieren | `exportProject()`: Manifest, Baseline, Cases und alle Runs vollständig als Datei-Download; Button **„JSON exportieren“** | ✅ |
 
 ### Ablauf in der App
-1. Bei einem Case erscheint die Tabelle **„Runs nach Bedingung“**: Bedingung, Anzahl 📄 Produktions- und 🧪 Teständerungen (Dateinamen im Tooltip, Teständerungen gelb), JUnit-Ergebnis
+1. Im Tab **4 Auswertung** einen Case wählen → Tabelle **„Runs nach Bedingung“**: Bedingung, Anzahl 📄 Produktions- und 🧪 Teständerungen (Dateinamen im Tooltip, Teständerungen gelb), JUnit-Ergebnis
 2. Pro Run **„Anweisung befolgt?“** wählen: ja / teilweise / nein – wird sofort gespeichert
-3. Nach neuen Runs oder Tests mit **↻** aktualisieren
-4. **„JSON exportieren“** lädt alle Daten des Projekts als Datei herunter
+3. Klick auf die Bedingung (z. B. **B ▸**) öffnet die Details des Runs: Dateiliste, Diff, gespeichertes Testergebnis –
+   auch für ältere Runs, nicht nur direkt nach dem Start
+4. Nach neuen Runs oder Tests mit **↻** aktualisieren
+5. **„JSON exportieren“** lädt alle Daten des Projekts als Datei herunter
 
 ### Was dafür gemacht wurde
 
@@ -370,9 +430,11 @@ gleich und wird mit jedem Run gespeichert.
 |---|---|
 | `server/experiment/results.js` | **Neu.** `compareRuns()`, `annotateRun()`, `exportProject()` |
 | `server/experiment/aiRun.js` | **Neu:** `listRuns()`, `saveRun()` |
-| `server/index.js` | Routen `GET …/cases/:caseId/runs`, `PUT …/runs/:runId/annotation`, `GET …/export` |
-| `client/src/components/RunComparison.jsx` | **Neu.** Vergleichstabelle pro Case mit Annotation |
-| `client/src/components/ExperimentCases.jsx` | Tabelle pro Case, Button **„JSON exportieren“** |
+| `server/routes/experimentRoutes.js` | Routen `GET …/cases/:caseId/runs`, `GET …/runs/:runId` (Run-Details, ohne Maven-Log), `PUT …/runs/:runId/annotation`, `GET …/export` |
+| `client/src/components/experiment/RunComparison.jsx` | **Neu.** Vergleichstabelle pro Case mit Annotation; Klick auf die Bedingung öffnet den Run |
+| `client/src/components/project/ProjectWorkspace.jsx` | **Neu.** Tabs, Case-Auswahl, Run-Details, Button **„JSON exportieren“** |
+| `client/src/components/experiment/ConditionPreview.jsx` | Aus `ExperimentCases.jsx` ausgelagert (Tab 3) |
+| `client/src/components/experiment/RunResult.jsx` | Zeigt bei geladenen Runs das gespeicherte Testergebnis |
 | `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
 
 ### Getestet
@@ -383,6 +445,7 @@ gleich und wird mit jedem Run gespeichert.
 | Annotation mit ungültigem Wert | HTTP 400 |
 | Export | Datei-Download mit Projekt, Baseline, 4 Cases, 9 Runs |
 | Unbekannter Case / unbekanntes Projekt | HTTP 404 |
+| Run-Details `GET …/runs/<runId>` | Run D mit `COMPILATION_ERROR`, ohne Maven-Log; unbekannter Run → 404, ungültige ID → 400 |
 
 ---
 
@@ -393,7 +456,7 @@ gleich und wird mit jedem Run gespeichert.
 | PM NF1 Datenintegrität | Original schreibgeschützt + Prüfsummen, Prüfung bei jeder Baseline und jeder Run-Auswertung; KI-Änderungen nur in Arbeitskopien (pro Run eine neue) | – |
 | PM NF2 Reproduzierbarkeit | Image-Digest, Runner-Einstellungen und Log in `baseline.json`; pro Run Bedingung, KI-Einstellungen, Prompts, Ausgaben, `runId` und Testergebnis inkl. Runner-Einstellungen | Export (PM M4) |
 | PM NF3 Isolation | Pfadprüfung, isolierter Container; bei HIDDEN keine Tests im Prompt; generierte Pfade nur im Workspace | – |
-| PM NF4 Wartbarkeit | Experiment-Logik getrennt in `server/experiment/`; KI-Workflow als Modul `server/ai.js` wiederverwendet | laufend |
+| PM NF4 Wartbarkeit | Experiment-Logik getrennt in `server/experiment/`; KI-Workflow als Modul `server/analysis/ai.js` wiederverwendet; Routen nach Bereich in `server/routes/`, Frontend-Komponenten in `analysis/`, `project/`, `experiment/`, `common/` (siehe Projektstruktur) | laufend |
 
 ---
 
@@ -403,9 +466,9 @@ Diese Fehler sind beim Arbeiten an SHRD M1 aufgefallen und wurden behoben, weil 
 
 | Problem | Ursache | Lösung | Datei |
 |---|---|---|---|
-| KI-Analyse lieferte `404 model_not_found` | Groq bietet `llama-3.3-70b-versatile` nicht mehr an | Umstellung auf `openai/gpt-oss-120b`, zentral in `AI_SETTINGS` | `server/ai.js` |
-| AI Advisor zeigte immer „Keine Vorschläge erhalten“ | Das neue Modell schreibt `**SUGGESTIONS_DE:**`, der Regex erwartete `# SUGGESTIONS_DE:` | Regex akzeptiert beide Schreibweisen | `server/ai.js` |
-| Analyse stürzte bei Dateien > 32 KB ab („Invalid argument“) | Standard-Puffergröße von node-tree-sitter | Parsen über `parseJava()` mit passender `bufferSize` | `server/parser.js` |
+| KI-Analyse lieferte `404 model_not_found` | Groq bietet `llama-3.3-70b-versatile` nicht mehr an | Umstellung auf `openai/gpt-oss-120b`, zentral in `AI_SETTINGS` | `server/analysis/ai.js` |
+| AI Advisor zeigte immer „Keine Vorschläge erhalten“ | Das neue Modell schreibt `**SUGGESTIONS_DE:**`, der Regex erwartete `# SUGGESTIONS_DE:` | Regex akzeptiert beide Schreibweisen | `server/analysis/ai.js` |
+| Analyse stürzte bei Dateien > 32 KB ab („Invalid argument“) | Standard-Puffergröße von node-tree-sitter | Parsen über `parseJava()` mit passender `bufferSize` | `server/analysis/parser.js` |
 
 > `gpt-oss-120b` ist ein Reasoning-Modell: Seine internen Denk-Tokens zählen gegen `max_tokens`.
 > Ist das Limit zu niedrig, wird die Antwort abgeschnitten und die App zeigt nur den Originalcode.

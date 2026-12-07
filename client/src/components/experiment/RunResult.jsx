@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import ReactDiffViewer from 'react-diff-viewer-continued';
 import { useTranslation } from 'react-i18next';
-import { TestResult } from './TestResult';
-import { API, fetchJson } from '../api';
+import { TestResult } from '../common/TestResult';
+import { API, fetchJson } from '../../api';
 
 // PM M2: Änderungen eines KI-Runs pro Datei – Produktion/Test, übernommen/abgelehnt, Diff zum KI-Input
 // PM M3: Arbeitskopie gegen die unveränderten Referenztests testen
 export function RunResult({ run }) {
 	const { t } = useTranslation();
 	const [openPath, setOpenPath] = useState(null);
-	const [evaluation, setEvaluation] = useState(null);
+	const [evaluation, setEvaluation] = useState(run.evaluation ?? null); // bei geladenen Runs schon vorhanden
 	const [evaluating, setEvaluating] = useState(false);
 	const [error, setError] = useState(null);
 
@@ -39,7 +39,7 @@ export function RunResult({ run }) {
 						</button>
 						{!c.accepted && <p className="text-red-400 ml-6">{c.reason}</p>}
 						{openPath === c.path && (
-							<div className="mt-1 max-h-96 overflow-auto rounded border border-gray-800">
+							<div className="mt-1 max-h-[70vh] overflow-auto rounded border border-gray-800">
 								<ReactDiffViewer oldValue={c.before ?? ''} newValue={c.after} splitView useDarkTheme
 									leftTitle={t('diffBefore')} rightTitle={t('diffAfter')} />
 							</div>

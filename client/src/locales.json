@@ -112,7 +112,14 @@
     "followedYes": "yes",
     "followedPartial": "partially",
     "followedNo": "no",
-    "exportJson": "Export JSON"
+    "exportJson": "Export JSON",
+    "tab_project": "Project",
+    "tab_cases": "Cases",
+    "tab_experiment": "Experiment",
+    "tab_evaluation": "Evaluation",
+    "noCases": "No cases yet – create one in the Cases tab.",
+    "searchFile": "Search file…",
+    "selectedFile": "Selected"
   },
   "de": {
     "ready": "Bereit",
@@ -227,6 +234,13 @@
     "followedYes": "ja",
     "followedPartial": "teilweise",
     "followedNo": "nein",
-    "exportJson": "JSON exportieren"
+    "exportJson": "JSON exportieren",
+    "tab_project": "Projekt",
+    "tab_cases": "Cases",
+    "tab_experiment": "Experiment",
+    "tab_evaluation": "Auswertung",
+    "noCases": "Noch keine Cases – lege einen im Tab Cases an.",
+    "searchFile": "Datei suchen…",
+    "selectedFile": "Ausgewählt"
   }
 }

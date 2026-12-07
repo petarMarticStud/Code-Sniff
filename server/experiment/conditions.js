@@ -15,7 +15,7 @@ const fsp = require('fs').promises;
 const projectStore = require('./projectStore');
 const caseStore = require('./caseStore');
 const { ExperimentError } = require('./errors');
-const { codeTokens } = require('../parser');
+const { codeTokens } = require('../analysis/parser');
 
 const CONDITIONS = Object.freeze({
     A: { comment: 'neutral', tests: 'VISIBLE' },

@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
-import { AstVisualizer } from './components/AstVisualizer';
-import { MethodTable } from './components/MethodTable';
-import { ComplexitySummary } from './components/ComplexitySummary';
-import { AiAdvisor } from "./components/AiAdvisor.jsx";
-import { CodeViewer } from './components/CodeViewer';
-import { MethodSelector } from './components/MethodSelector';
-import { TestViewer } from './components/TestViewer';
-import { ProjectTree } from './components/ProjectTree';
+import { AstVisualizer } from './components/analysis/AstVisualizer';
+import { MethodTable } from './components/analysis/MethodTable';
+import { ComplexitySummary } from './components/analysis/ComplexitySummary';
+import { AiAdvisor } from "./components/analysis/AiAdvisor.jsx";
+import { CodeViewer } from './components/analysis/CodeViewer';
+import { MethodSelector } from './components/analysis/MethodSelector';
+import { TestViewer } from './components/analysis/TestViewer';
+import { ProjectWorkspace } from './components/project/ProjectWorkspace';
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 import { useTranslation } from 'react-i18next';
 
@@ -215,7 +215,7 @@ function App() {
             )}
 
             {project && !isSelectingMethods && (
-                <ProjectTree
+                <ProjectWorkspace
                     project={project}
                     onSelectFile={(file) => handleDirectInput(file.content)}
                     onClose={() => setProject(null)}
