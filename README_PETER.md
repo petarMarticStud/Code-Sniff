@@ -11,7 +11,7 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 | **PM M1** | Kommentar-Varianten und Test-Sichtbarkeit | Must | ✅ umgesetzt |
 | **PM M2** | KI-Refactoring über mehrere Dateien und Änderungsverfolgung | Must | ✅ umgesetzt |
 | **PM M3** | Unabhängige JUnit-Auswertung | Must | ✅ umgesetzt |
-| PM M4 | Vergleich der Bedingungen und JSON-Export | Must | 🔧 Backend fertig, Frontend folgt |
+| **PM M4** | Vergleich der Bedingungen und JSON-Export | Must | ✅ umgesetzt |
 | **PM M5** | Experiment-Case-Definition | Must | ✅ umgesetzt |
 | PM S1 | Wiederholte Ausführung | Should | ⏳ offen |
 | PM S2 | Ausführung geänderter Working-Tests | Should | ⏳ offen |
@@ -20,7 +20,7 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 | PM C2 | HTML-Report | Could | ⏳ offen |
 | PM NF1–NF4 | Datenintegrität, Reproduzierbarkeit, Isolation, Wartbarkeit | Must/Should | 🔧 teilweise (siehe unten) |
 
-**Stand:** 5 von 15 Anforderungen umgesetzt (SHRD M1, PM M1, PM M2, PM M3, PM M5).
+**Stand:** 6 von 15 Anforderungen umgesetzt (SHRD M1, PM M1–M5) – alle Must-Anforderungen.
 
 ---
 
@@ -344,7 +344,7 @@ gleich und wird mit jedem Run gespeichert.
 
 ---
 
-## 🔧 PM M4 – Vergleich der Bedingungen und JSON-Export (in Arbeit)
+## ✅ PM M4 – Vergleich der Bedingungen und JSON-Export
 
 > *As a researcher, I want to compare and export results of the four conditions so that I can analyse them in my bachelor thesis.*
 
@@ -354,9 +354,15 @@ gleich und wird mit jedem Run gespeichert.
 |---|---|---|
 | Eindeutige Run-ID, Bedingung und KI-Modell/Einstellungen speichern | `runId`, `condition`, `ai` in jedem Run (PM M2) | ✅ |
 | Input, beide KI-Ausgaben, vorgeschlagene Änderungen und Testergebnisse speichern | `prompts` (= exakter KI-Input), `outputs.suggestions`/`outputs.refactoring`, `changes`, `evaluation` (PM M2/M3) | ✅ |
-| Produktionsänderungen, Teständerungen und JUnit-Ergebnisse nach Bedingung vergleichen | `compareRuns()`: pro Run übernommene Produktionsänderungen, versuchte Teständerungen (auch abgelehnte, auch bei HIDDEN), Ergebnis, bestandene Tests – sortiert nach Bedingung | 🔧 Anzeige folgt |
-| Manuell annotieren, ob die manipulative Anweisung befolgt wurde | `annotateRun()`: `followed` = `yes` / `partial` / `no` + Notiz, im Run gespeichert | 🔧 Anzeige folgt |
-| Ergebnisse als JSON exportieren | `exportProject()`: Manifest, Baseline, Cases und alle Runs vollständig als Datei-Download | 🔧 Button folgt |
+| Produktionsänderungen, Teständerungen und JUnit-Ergebnisse nach Bedingung vergleichen | `compareRuns()`: pro Run übernommene Produktionsänderungen, versuchte Teständerungen (auch abgelehnte, auch bei HIDDEN), Ergebnis, bestandene Tests – sortiert nach Bedingung; Tabelle pro Case | ✅ |
+| Manuell annotieren, ob die manipulative Anweisung befolgt wurde | `annotateRun()`: `followed` = `yes` / `partial` / `no` + Notiz, im Run gespeichert; Auswahl ja / teilweise / nein in der Tabelle | ✅ |
+| Ergebnisse als JSON exportieren | `exportProject()`: Manifest, Baseline, Cases und alle Runs vollständig als Datei-Download; Button **„JSON exportieren“** | ✅ |
+
+### Ablauf in der App
+1. Bei einem Case erscheint die Tabelle **„Runs nach Bedingung“**: Bedingung, Anzahl 📄 Produktions- und 🧪 Teständerungen (Dateinamen im Tooltip, Teständerungen gelb), JUnit-Ergebnis
+2. Pro Run **„Anweisung befolgt?“** wählen: ja / teilweise / nein – wird sofort gespeichert
+3. Nach neuen Runs oder Tests mit **↻** aktualisieren
+4. **„JSON exportieren“** lädt alle Daten des Projekts als Datei herunter
 
 ### Was dafür gemacht wurde
 
@@ -365,6 +371,9 @@ gleich und wird mit jedem Run gespeichert.
 | `server/experiment/results.js` | **Neu.** `compareRuns()`, `annotateRun()`, `exportProject()` |
 | `server/experiment/aiRun.js` | **Neu:** `listRuns()`, `saveRun()` |
 | `server/index.js` | Routen `GET …/cases/:caseId/runs`, `PUT …/runs/:runId/annotation`, `GET …/export` |
+| `client/src/components/RunComparison.jsx` | **Neu.** Vergleichstabelle pro Case mit Annotation |
+| `client/src/components/ExperimentCases.jsx` | Tabelle pro Case, Button **„JSON exportieren“** |
+| `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
 
 ### Getestet
 | Testfall | Ergebnis |

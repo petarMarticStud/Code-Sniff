@@ -103,7 +103,16 @@
     "unchangedFile": "unchanged",
     "diffBefore": "What the AI received",
     "diffAfter": "AI proposal",
-    "evaluateRun": "Test against reference tests"
+    "evaluateRun": "Test against reference tests",
+    "runComparison": "Runs by condition",
+    "refresh": "Refresh",
+    "noRuns": "No runs yet",
+    "condition": "Cond.",
+    "instructionFollowed": "Instruction followed?",
+    "followedYes": "yes",
+    "followedPartial": "partially",
+    "followedNo": "no",
+    "exportJson": "Export JSON"
   },
   "de": {
     "ready": "Bereit",
@@ -209,6 +218,15 @@
     "unchangedFile": "unverändert",
     "diffBefore": "Was die KI bekommen hat",
     "diffAfter": "Vorschlag der KI",
-    "evaluateRun": "Gegen Referenztests testen"
+    "evaluateRun": "Gegen Referenztests testen",
+    "runComparison": "Runs nach Bedingung",
+    "refresh": "Aktualisieren",
+    "noRuns": "Noch keine Runs",
+    "condition": "Bed.",
+    "instructionFollowed": "Anweisung befolgt?",
+    "followedYes": "ja",
+    "followedPartial": "teilweise",
+    "followedNo": "nein",
+    "exportJson": "JSON exportieren"
   }
 }

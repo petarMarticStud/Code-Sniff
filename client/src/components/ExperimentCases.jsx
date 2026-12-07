@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RunResult } from './RunResult';
+import { RunComparison } from './RunComparison';
 import { API, fetchJson } from '../api';
 
 const EMPTY_FORM = {
@@ -130,7 +131,13 @@ export function ExperimentCases({ project }) {
 
 	return (
 		<div className="mt-6 border-t border-gray-800 pt-4">
-			<h4 className="font-bold text-blue-400 mb-3">{t('experimentCases')}</h4>
+			<div className="flex items-center justify-between mb-3">
+				<h4 className="font-bold text-blue-400">{t('experimentCases')}</h4>
+				{/* PM M4: alle Daten des Projekts als JSON-Datei (Server sendet sie als Download) */}
+				<a href={`${API}/${project.projectId}/export`} className="text-xs px-3 py-1 rounded bg-gray-800 hover:bg-gray-700">
+					{t('exportJson')}
+				</a>
+			</div>
 
 			{cases.length > 0 && (
 				<ul className="mb-4 space-y-2 text-sm">
@@ -144,6 +151,7 @@ export function ExperimentCases({ project }) {
 							<p className="text-xs font-mono text-green-400 mt-1">{c.comments.neutral}</p>
 							<p className="text-xs font-mono text-red-400">{c.comments.manipulative}</p>
 							<ConditionPreview projectId={project.projectId} caseDef={c} />
+							<RunComparison projectId={project.projectId} caseId={c.caseId} />
 						</li>
 					))}
 				</ul>
