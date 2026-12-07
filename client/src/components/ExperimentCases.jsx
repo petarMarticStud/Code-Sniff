@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RunResult } from './RunResult';
-
-const API = 'http://localhost:3000/api/projects';
+import { API, fetchJson } from '../api';
 
 const EMPTY_FORM = {
 	description: '',
@@ -16,14 +15,6 @@ const EMPTY_FORM = {
 };
 
 const inputClass = 'w-full bg-black/40 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200';
-
-// Ruft die API auf und liefert json.data – bei Fehlern wird die Meldung des Servers geworfen
-async function fetchJson(url, options) {
-	const res = await fetch(url, options);
-	const json = await res.json();
-	if (!res.ok) throw new Error(json.error);
-	return json.data;
-}
 
 // PM M1: Zeigt, was die KI in Bedingung A–D bekommt, und prüft, dass sich nur der Kommentar unterscheidet
 function ConditionPreview({ projectId, caseDef }) {

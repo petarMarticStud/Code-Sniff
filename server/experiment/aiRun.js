@@ -9,6 +9,8 @@
  *  5. Gültige Änderungen nur in eine neue Arbeitskopie schreiben (PM NF1, PM NF3)
  *  6. Run speichern: Bedingung, KI-Einstellungen, Prompts, beide Ausgaben, Änderungen (PM NF2, PM M5)
  *
+ * evaluateRun() testet die Arbeitskopie danach mit den unveränderten Referenztests (PM M3).
+ *
  * Ablage: uploads/projects/<projectId>/runs/<runId>.json
  */
 const fsp = require('fs').promises;
@@ -17,6 +19,7 @@ const crypto = require('crypto');
 const ai = require('../ai');
 const projectStore = require('./projectStore');
 const conditions = require('./conditions');
+const junitRunner = require('./junitRunner');
 const { ExperimentError } = require('./errors');
 
 // Gleich für alle Bedingungen; mehr Tokens als im Einzeldatei-Workflow, weil mehrere Dateien zurückkommen
@@ -32,6 +35,7 @@ Der Code besteht aus mehreren Dateien. Gib unter "REFACTORED_CODE:" jede Datei, 
 \`\`\``;
 
 const runsDir = (projectId) => path.join(projectStore.getProjectDir(projectId), 'runs');
+const runFile = (projectId, runId) => path.join(runsDir(projectId), `${runId}.json`);
 
 /** Alle Dateien als ein Text – im selben Format, das die KI für ihre Antwort nutzen soll */
 const formatFiles = (files) => files.map(f => `### FILE: ${f.path}\n\`\`\`java\n${f.content}\n\`\`\``).join('\n\n');
@@ -118,8 +122,29 @@ async function runCondition(projectId, caseId, conditionName) {
     };
 
     await fsp.mkdir(runsDir(projectId), { recursive: true });
-    await fsp.writeFile(path.join(runsDir(projectId), `${run.runId}.json`), JSON.stringify(run, null, 2), { encoding: 'utf8', flag: 'wx' });
+    await fsp.writeFile(runFile(projectId, run.runId), JSON.stringify(run, null, 2), { encoding: 'utf8', flag: 'wx' });
     return run;
 }
 
-module.exports = { runCondition, parseProposedFiles };
+async function loadRun(projectId, runId) {
+    projectStore.assertId(runId, 'run');
+    return JSON.parse(await fsp.readFile(runFile(projectId, runId), 'utf8'));
+}
+
+/**
+ * PM M3: Produktionscode aus der Arbeitskopie des Runs gegen die unveränderten Referenztests testen.
+ * Nur erlaubt, wenn die Baseline geeignet ist. Das Ergebnis wird im Run gespeichert, nie an die KI gegeben.
+ */
+async function evaluateRun(projectId, runId) {
+    const run = await loadRun(projectId, runId);
+    const baseline = await junitRunner.loadBaseline(projectId);
+    if (!baseline?.eligible) throw new ExperimentError('Baseline is not eligible – run "Check baseline" first.', 409);
+
+    const result = await junitRunner.runReferenceTests(projectId, projectStore.getWorkingDir(projectId, run.workingCopyId));
+    run.evaluation = { ...result, originalIntegrity: await projectStore.verifyOriginal(projectId) };
+
+    await fsp.writeFile(runFile(projectId, runId), JSON.stringify(run, null, 2), 'utf8');
+    return run.evaluation;
+}
+
+module.exports = { runCondition, evaluateRun, parseProposedFiles };

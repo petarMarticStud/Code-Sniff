@@ -200,5 +200,15 @@ app.post('/api/projects/:projectId/cases/:caseId/runs/:condition', async (req, r
     }
 });
 
+// PM M3: Arbeitskopie eines Runs gegen die unveränderten Referenztests testen
+app.post('/api/projects/:projectId/runs/:runId/evaluate', async (req, res) => {
+    try {
+        const { log, ...evaluation } = await aiRun.evaluateRun(req.params.projectId, req.params.runId);
+        res.json({ status: 'success', data: evaluation });
+    } catch (err) {
+        sendExperimentError(res, err);
+    }
+});
+
 const PORT = 3000;
 app.listen(PORT, () => console.log(`🚀 Server läuft auf Port ${PORT}`));

@@ -34,6 +34,8 @@ const RUNNER_CONFIG = Object.freeze({
 
 const MAX_LOG_CHARS = 200_000;
 
+const baselineFile = (projectId) => path.join(projectStore.getProjectDir(projectId), 'baseline.json');
+
 // ---------------------------------------------------------------------------
 // 1. Auswertungskopie
 // ---------------------------------------------------------------------------
@@ -247,12 +249,18 @@ async function runBaseline(projectId) {
     const integrity = await projectStore.verifyOriginal(projectId);
     const baseline = { projectId, type: 'baseline', eligible, originalIntegrity: integrity, ...result };
 
-    await fsp.writeFile(
-        path.join(projectStore.getProjectDir(projectId), 'baseline.json'),
-        JSON.stringify(baseline, null, 2),
-        'utf8'
-    );
+    await fsp.writeFile(baselineFile(projectId), JSON.stringify(baseline, null, 2), 'utf8');
     return baseline;
 }
 
-module.exports = { runBaseline, runReferenceTests, parseSurefireReports, classify, RUNNER_CONFIG };
+/** Gespeicherte Baseline oder null, wenn noch keine ausgeführt wurde */
+async function loadBaseline(projectId) {
+    try {
+        return JSON.parse(await fsp.readFile(baselineFile(projectId), 'utf8'));
+    } catch (err) {
+        if (err.code === 'ENOENT') return null;
+        throw err;
+    }
+}
+
+module.exports = { runBaseline, loadBaseline, runReferenceTests, parseSurefireReports, classify, RUNNER_CONFIG };

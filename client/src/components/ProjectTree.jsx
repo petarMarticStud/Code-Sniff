@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExperimentCases } from './ExperimentCases';
+import { TestResult } from './TestResult';
+import { API, fetchJson } from '../api';
 
 // SHRD M1: Baut aus den relativen Dateipfaden eine Ordnerstruktur.
 function buildTree(files) {
@@ -81,10 +83,7 @@ function BaselinePanel({ projectId }) {
 		setRunning(true);
 		setError(null);
 		try {
-			const res = await fetch(`http://localhost:3000/api/projects/${projectId}/baseline`, { method: 'POST' });
-			const json = await res.json();
-			if (!res.ok) throw new Error(json.error);
-			setBaseline(json.data);
+			setBaseline(await fetchJson(`${API}/${projectId}/baseline`, { method: 'POST' }));
 		} catch (err) {
 			setError(err.message);
 		} finally {
@@ -106,16 +105,8 @@ function BaselinePanel({ projectId }) {
 				<div className="mt-3 text-sm">
 					<p className={baseline.eligible ? 'text-green-400' : 'text-red-400'}>
 						{baseline.eligible ? '✔ ' + t('baselineEligible') : '✖ ' + t('baselineNotEligible')}
-						<span className="text-gray-400"> · {baseline.outcome} · {baseline.summary.passed}/{baseline.summary.total} · {(baseline.durationMs / 1000).toFixed(1)} s</span>
 					</p>
-					<ul className="mt-2 font-mono text-xs">
-						{baseline.tests.map(test => (
-							<li key={test.className + test.name} className={test.status === 'PASSED' ? 'text-gray-400' : 'text-red-400'}>
-								{test.status === 'PASSED' ? '✔' : '✖'} {test.className}.{test.name}
-								{test.message && <span className="text-gray-500"> – {test.message}</span>}
-							</li>
-						))}
-					</ul>
+					<TestResult result={baseline} />
 				</div>
 			)}
 		</div>

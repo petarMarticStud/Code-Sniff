@@ -1,11 +1,29 @@
 import React, { useState } from 'react';
 import ReactDiffViewer from 'react-diff-viewer-continued';
 import { useTranslation } from 'react-i18next';
+import { TestResult } from './TestResult';
+import { API, fetchJson } from '../api';
 
 // PM M2: Änderungen eines KI-Runs pro Datei – Produktion/Test, übernommen/abgelehnt, Diff zum KI-Input
+// PM M3: Arbeitskopie gegen die unveränderten Referenztests testen
 export function RunResult({ run }) {
 	const { t } = useTranslation();
 	const [openPath, setOpenPath] = useState(null);
+	const [evaluation, setEvaluation] = useState(null);
+	const [evaluating, setEvaluating] = useState(false);
+	const [error, setError] = useState(null);
+
+	const evaluate = async () => {
+		setEvaluating(true);
+		setError(null);
+		try {
+			setEvaluation(await fetchJson(`${API}/${run.projectId}/runs/${run.runId}/evaluate`, { method: 'POST' }));
+		} catch (err) {
+			setError(err.message);
+		} finally {
+			setEvaluating(false);
+		}
+	};
 
 	const label = (c) => (c.before === null ? t('newFile') : c.before === c.after ? t('unchangedFile') : '');
 
@@ -29,6 +47,13 @@ export function RunResult({ run }) {
 					</li>
 				))}
 			</ul>
+
+			<button type="button" onClick={evaluate} disabled={evaluating}
+				className="mt-2 px-3 py-1 rounded bg-gray-800 hover:bg-gray-700 disabled:opacity-50 font-semibold">
+				{evaluating ? t('runningBaseline') : t('evaluateRun')}
+			</button>
+			{error && <p className="text-red-400 mt-1">{error}</p>}
+			{evaluation && <TestResult result={evaluation} />}
 		</div>
 	);
 }

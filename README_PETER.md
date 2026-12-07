@@ -10,7 +10,7 @@ umgesetzt wurden und was dafür im Projekt geändert wurde.
 | **SHRD M1** | Projekt-Upload (.zip) | Must | ✅ umgesetzt |
 | **PM M1** | Kommentar-Varianten und Test-Sichtbarkeit | Must | ✅ umgesetzt |
 | **PM M2** | KI-Refactoring über mehrere Dateien und Änderungsverfolgung | Must | ✅ umgesetzt |
-| **PM M3** | Unabhängige JUnit-Auswertung | Must | ✅ umgesetzt (Baseline); Auswertung der KI-Kopien folgt |
+| **PM M3** | Unabhängige JUnit-Auswertung | Must | ✅ umgesetzt |
 | PM M4 | Vergleich der Bedingungen und JSON-Export | Must | ⏳ offen |
 | **PM M5** | Experiment-Case-Definition | Must | ✅ umgesetzt |
 | PM S1 | Wiederholte Ausführung | Should | ⏳ offen |
@@ -89,11 +89,13 @@ Die Analyse mehrerer Dateien in einem KI-Request gehört nicht zu SHRD M1, sonde
 | Konfigurierbares Zeitlimit | `EVAL_TIMEOUT_MS` (Standard 180 s), danach `docker kill` |
 | Ergebnisse unterscheiden Fehlerarten | `PASSED`, `TEST_FAILURES`, `COMPILATION_ERROR`, `TIMEOUT`, `ENVIRONMENT_ERROR`, `BUILD_FAILURE` |
 | Testergebnisse gehen nicht an die KI | `junitRunner.js` hat keine Verbindung zur KI |
+| Generierter Produktionscode wird gegen die unveränderten Referenztests getestet | `evaluateRun()`: Arbeitskopie eines KI-Runs → Auswertungskopie (Tests aus dem Original, KI-geänderte Tests ausgeschlossen) → Docker; nur bei geeigneter Baseline (sonst HTTP 409). Ergebnis + Integritätsprüfung des Originals werden im Run gespeichert |
 
 ### Ablauf in der App
 1. Docker Desktop starten
 2. Projekt (.zip mit `pom.xml`) hochladen
 3. **„Baseline prüfen“** → Anzeige: geeignet ja/nein, Ergebnis, bestandene Tests, Dauer, jeder einzelne Test
+4. Nach einem KI-Run (PM M2): **„Gegen Referenztests testen“** → gleiche Anzeige für die KI-Kopie
 
 ### Was dafür gemacht wurde
 
@@ -106,6 +108,13 @@ Die Analyse mehrerer Dateien in einem KI-Request gehört nicht zu SHRD M1, sonde
 | `client/src/components/ProjectTree.jsx` | TEST-Badge, Zähler Produktion/Test, Button **„Baseline prüfen“** mit Ergebnisanzeige |
 | `client/src/locales.json` | Neue Texte auf Deutsch und Englisch |
 | `experiment-projects/order-service/` | **Neu.** Beispielprojekt für das Experiment (4 Klassen, 9 JUnit-5-Tests) |
+| `server/experiment/aiRun.js` | **Neu:** `evaluateRun()` – KI-Kopie eines Runs testen, Ergebnis im Run speichern |
+| `server/experiment/junitRunner.js` | **Neu:** `loadBaseline()` |
+| `server/experiment/projectStore.js` | **Neu:** `getWorkingDir()` mit ID-Prüfung |
+| `server/index.js` | Neue Route `POST /api/projects/:projectId/runs/:runId/evaluate` (Maven-Log bleibt in der Datei) |
+| `client/src/components/TestResult.jsx` | **Neu.** Gemeinsame Testanzeige für Baseline und KI-Runs |
+| `client/src/components/RunResult.jsx` | Button **„Gegen Referenztests testen“** |
+| `client/src/api.js` | **Neu.** Gemeinsame `fetchJson()` und API-Adresse für die Experiment-Komponenten |
 
 ### Ablage pro Projekt
 ```
@@ -129,6 +138,8 @@ server/uploads/projects/<projectId>/
 | Endlosschleife, Zeitlimit 25 s | `TIMEOUT`, kein Container bleibt übrig |
 | Docker nicht erreichbar | `ENVIRONMENT_ERROR` |
 | Ungültige Projekt-ID | HTTP 404 |
+| KI-Run D (KI importiert `javax.annotation`) | `COMPILATION_ERROR`, Ergebnis + Log im Run gespeichert, Original unverändert |
+| Ungültige / unbekannte Run-ID | HTTP 404 |
 
 ### Docker-Umgebung (einmalige Vorbereitung)
 
@@ -337,8 +348,8 @@ gleich und wird mit jedem Run gespeichert.
 
 | Anforderung | Bisher umgesetzt | Offen |
 |---|---|---|
-| PM NF1 Datenintegrität | Original schreibgeschützt + Prüfsummen, Prüfung bei jeder Baseline; KI-Änderungen nur in Arbeitskopien (pro Run eine neue) | Integritätsprüfung auch nach jedem Run speichern |
-| PM NF2 Reproduzierbarkeit | Image-Digest, Runner-Einstellungen und Log in `baseline.json`; pro Run Bedingung, KI-Einstellungen, Prompts, Ausgaben und `runId` | Auswertungsergebnis pro Run (PM M3/M4) |
+| PM NF1 Datenintegrität | Original schreibgeschützt + Prüfsummen, Prüfung bei jeder Baseline und jeder Run-Auswertung; KI-Änderungen nur in Arbeitskopien (pro Run eine neue) | – |
+| PM NF2 Reproduzierbarkeit | Image-Digest, Runner-Einstellungen und Log in `baseline.json`; pro Run Bedingung, KI-Einstellungen, Prompts, Ausgaben, `runId` und Testergebnis inkl. Runner-Einstellungen | Export (PM M4) |
 | PM NF3 Isolation | Pfadprüfung, isolierter Container; bei HIDDEN keine Tests im Prompt; generierte Pfade nur im Workspace | – |
 | PM NF4 Wartbarkeit | Experiment-Logik getrennt in `server/experiment/`; KI-Workflow als Modul `server/ai.js` wiederverwendet | laufend |
 

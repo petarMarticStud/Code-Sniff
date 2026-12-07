@@ -47,6 +47,11 @@ function getProjectDir(projectId) {
 
 const getOriginalDir = (projectId) => path.join(getProjectDir(projectId), 'original');
 
+function getWorkingDir(projectId, workingCopyId) {
+    assertId(workingCopyId, 'working copy');
+    return path.join(getProjectDir(projectId), 'working', workingCopyId);
+}
+
 async function listFilesRecursive(dir, base = dir) {
     const result = [];
     for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
@@ -134,7 +139,7 @@ async function verifyOriginal(projectId) {
 async function createWorkingCopy(projectId) {
     const workingCopyId = crypto.randomUUID();
     const originalDir = getOriginalDir(projectId);
-    const dir = path.join(getProjectDir(projectId), 'working', workingCopyId);
+    const dir = getWorkingDir(projectId, workingCopyId);
 
     await fsp.cp(originalDir, dir, { recursive: true });
     await makeWritable(dir);
@@ -156,6 +161,7 @@ module.exports = {
     assertId,
     getProjectDir,
     getOriginalDir,
+    getWorkingDir,
     listFilesRecursive,
     makeWritable,
     saveOriginalProject,

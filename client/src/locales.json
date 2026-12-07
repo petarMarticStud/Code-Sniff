@@ -102,7 +102,8 @@
     "newFile": "new",
     "unchangedFile": "unchanged",
     "diffBefore": "What the AI received",
-    "diffAfter": "AI proposal"
+    "diffAfter": "AI proposal",
+    "evaluateRun": "Test against reference tests"
   },
   "de": {
     "ready": "Bereit",
@@ -207,6 +208,7 @@
     "newFile": "neu",
     "unchangedFile": "unverändert",
     "diffBefore": "Was die KI bekommen hat",
-    "diffAfter": "Vorschlag der KI"
+    "diffAfter": "Vorschlag der KI",
+    "evaluateRun": "Gegen Referenztests testen"
   }
 }
